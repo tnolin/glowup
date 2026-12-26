@@ -5,6 +5,8 @@ import { findSwaps, rarestAvailable } from './lib/upgrades.js';
 const collection = COLLECTIONS.thinkers;
 const BUDGETS = [0, 0.1, 0.5, Infinity];
 const STALE_AFTER_MS = 60_000;
+/** NFTX's website adds this on top of every swap, as a share of what the NFT you get is worth. */
+const SWAP_FEE = 0.01;
 
 const $ = (id) => document.getElementById(id);
 const count = (n) => n.toLocaleString('en-US');
@@ -27,13 +29,15 @@ function dollars(tokens) {
   const rate = state.market.tokenInDollars;
   if (rate === null) return null;
   const amount = tokens * rate;
-  return amount < 1 ? 'under $1' : `about $${count(Math.round(amount))}`;
+  if (amount < 10) return `about $${amount.toFixed(2)}`;
+  return `about $${count(Math.round(amount))}`;
 }
 
 function cost(premium) {
-  if (premium === 0) return { main: 'Free', note: 'network fee only' };
+  const fee = (1 + premium) * SWAP_FEE;
+  if (premium === 0) return { main: '1% fee only', note: `${dollars(fee) ?? `${fee} ${collection.token}`} + gas` };
   const tokens = premium < 0.01 ? premium.toFixed(3) : premium.toFixed(2);
-  return { main: `+${tokens} ${collection.token}`, note: dollars(premium) ?? 'plus network fee' };
+  return { main: `+${tokens} ${collection.token}`, note: dollars(premium) ? `${dollars(premium + fee)} with the 1% fee, plus gas` : 'plus the 1% fee and gas' };
 }
 
 function picture(id) {
@@ -87,17 +91,16 @@ const verdict = (main, detail) => el('div', { class: 'verdict' }, el('p', { clas
 
 function renderMarket() {
   const { available, readAt, paused } = state.market;
-  const free = available.filter((nft) => nft.premium === 0).length;
-  $('market').textContent = paused ? 'NFTX has paused this vault' : `${count(free)} free swaps in the vault`;
+  $('market').textContent = paused ? 'NFTX has paused this vault' : `${count(available.length)} ${collection.name} in the NFTX vault`;
   $('read-at').firstElementChild.textContent = `Read at ${readAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
   $('read-at').hidden = false;
 }
 
 function renderBudget() {
   const label = (budget) => {
-    if (budget === 0) return ['Nothing', 'Free swaps'];
+    if (budget === 0) return ['Nothing', '1% fee only'];
     if (budget === Infinity) return ['Any price', 'Show all'];
-    return [`Up to ${budget} ${collection.token}`, dollars(budget) ?? 'Per swap'];
+    return [`Up to ${budget} ${collection.token}`, dollars(budget) ? `${dollars(budget)} + fee` : 'plus the fee'];
   };
   $('budget').querySelector('.choices').replaceChildren(
     ...BUDGETS.map((budget) => {
@@ -118,7 +121,7 @@ function renderResults() {
   $('steps').hidden = true;
   if (!wallet) {
     const nfts = rarestAvailable(market.available, budget);
-    return $('results').replaceChildren(el('h2', {}, budget === 0 ? 'Rarest free swaps right now' : 'Rarest swaps right now'), shelf(nfts, { withPrice: true }));
+    return $('results').replaceChildren(el('h2', {}, budget === 0 ? 'Rarest for just the 1% fee' : budget === Infinity ? 'Rarest in the vault' : 'Rarest in this budget'), shelf(nfts, { withPrice: true }));
   }
 
   const owned = ownedBy(market, ranks, wallet);
@@ -127,7 +130,7 @@ function renderResults() {
   const { swaps, keep } = findSwaps({ owned, available: market.available, maxPremium: budget });
   const parts = [];
   if (swaps.length) {
-    parts.push(verdict(`${count(swaps.length)} of ${count(owned.length)}`, `${swaps.length === 1 ? collection.singular : collection.name} can be swapped for a rarer one`), el('ul', { class: 'swaps' }, ...swaps.map(ticket)));
+    parts.push(verdict(`${count(swaps.length)} of ${count(owned.length)}`, `${swaps.length === 1 ? `${collection.singular} has` : `${collection.name} have`} a rarer match on NFTX`), el('ul', { class: 'swaps' }, ...swaps.map(ticket)));
     $('steps').hidden = false;
   } else {
     const paidWouldHelp = budget !== Infinity && findSwaps({ owned, available: market.available, maxPremium: Infinity }).swaps.length > 0;

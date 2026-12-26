@@ -1,15 +1,17 @@
+<a href="https://tnolin.github.io/glowup/"><img src="docs/banner.gif" width="1280" alt="A bald, shirtless Thinker at rank 3,328 turns into one with a fur hat and floating dollar signs at rank 207."></a>
+
 # Glowup
 
 [![Test](https://github.com/tnolin/glowup/actions/workflows/test.yml/badge.svg)](https://github.com/tnolin/glowup/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Find a rarer NFT you can swap yours for on Ink, and see what it costs. Paste a wallet address and Glowup does the rest.
+Find a rarer NFT you can swap yours for on Ink, and see what it costs. Paste a wallet address and Glowup finds the matches.
 
 **[Open Glowup](https://tnolin.github.io/glowup/)**
 
-- **No wallet connection.** The page can't ask for a signature or send a transaction. You make the swap yourself on NFTX.
+- **No wallet connection.** The page can't ask for a signature or send a transaction. Glowup only finds swaps. You make them yourself on NFTX.
 - **Your address stays with you.** The page reads the whole collection and finds your NFTs in the browser, so the address is never sent anywhere.
-- **Free swaps first.** NFTX lets you trade one floor NFT for another for just the network fee. Set a budget if you'd also pay for something rarer.
+- **Cheapest first.** On NFTX, trading one floor NFT for another costs a 1% swap fee plus gas. Set a budget if you'd also pay extra for something rarer.
 
 ## Collections
 

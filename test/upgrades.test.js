@@ -27,7 +27,7 @@ test('paid swaps stay out until the budget covers them', () => {
   assert.deepEqual(pairs(findSwaps({ owned: [nft(1, 2000)], available, maxPremium: 0.1 })), [[1, 11]]);
 });
 
-test('a paid swap that is barely better than a free one is not suggested', () => {
+test('an NFT that costs extra and is barely better than a floor one is not suggested', () => {
   const available = [nft(10, 700), nft(11, 690, 0.1)];
   assert.deepEqual(pairs(findSwaps({ owned: [nft(1, 2000)], available, maxPremium: 1 })), [[1, 10]]);
 });

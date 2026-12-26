@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glowup</title>
-<meta name="description" content="Paste a wallet address to see which of its Thinkers can be swapped on NFTX for a rarer one, and what each swap costs. No wallet connection.">
+<meta name="description" content="Paste a wallet address to find rarer Thinkers you could swap yours for on NFTX, and what each one costs. No wallet connection.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://wsrv.nl; connect-src 'self' https://rpc-gel.inkonchain.com https://rpc-qnd.inkonchain.com https://ink-rpc.publicnode.com https://rpc-ten.inkonchain.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="greenhouse.webp" as="image" type="image/webp">
 <link rel="stylesheet" href="style.css?v=11a42a0d">
-<script type="module" src="app.js?v=7f045fb6"></script>
+<script type="module" src="app.js?v=9b668cc0"></script>
 </head>
 <body>
 <header class="hero">
@@ -24,7 +24,7 @@
 <main>
   <p id="market" class="eyebrow" role="status">Reading the vault</p>
   <h1>Glowup<span class="cursor" aria-hidden="true"></span></h1>
-  <p class="sub">Paste a wallet to see which of its Thinkers you can swap for a rarer one, and what each swap costs.</p>
+  <p class="sub">Paste a wallet to find rarer Thinkers you could swap yours for on NFTX, and what each one costs.</p>
 
   <div class="card">
     <form id="lookup" novalidate>
@@ -45,17 +45,18 @@
   <section id="results" aria-live="polite"></section>
 
   <section id="steps" hidden>
-    <h2>How to swap</h2>
+    <h2>How to swap on NFTX</h2>
     <ol class="steps">
-      <li>Open the Thinker you want on NFTX and choose Add to basket.</li>
-      <li>In the basket, choose Pay with NFTs.</li>
-      <li>Pick the Thinker you're giving up. Check the number.</li>
-      <li>Choose Swap, or Trade Up for a paid one, and confirm in your wallet.</li>
+      <li>Choose the Thinker you want above and click Open on NFTX.</li>
+      <li>Click More.</li>
+      <li>Click Swap.</li>
+      <li>Under You give, pick the Thinker from your wallet you want to trade in.</li>
+      <li>Check the total and the 1% swap fee, then confirm in your wallet.</li>
     </ol>
     <p class="note">Anyone can take a Thinker from the vault at any time, so refresh this page before you swap.</p>
   </section>
 
-  <p class="note about">You don't connect a wallet, and the address you paste never leaves this page. Ranks use the same trait formula as NFTX, where 1 is the rarest. A rarer rank doesn't mean a higher price.</p>
+  <p class="note about">Glowup only finds the swaps. You make them on NFTX, which charges a 1% swap fee. You don't connect a wallet here, and the address you paste never leaves this page. Ranks use the same trait formula as NFTX, where 1 is the rarest. A rarer rank doesn't mean a higher price.</p>
 
   <footer>
     <span>Built by <a href="https://x.com/tnolin" target="_blank" rel="noopener">@tnolin</a></span>
