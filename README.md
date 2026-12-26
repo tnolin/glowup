@@ -56,4 +56,4 @@ Glowup isn't affiliated with NFTX or any collection.
 
 ## License
 
-[MIT](LICENSE). The typeface is [Familjen Grotesk](https://github.com/Familjen-Sthlm/Familjen-Grotesk), under the [SIL Open Font License](fonts/OFL.txt).
+[MIT](LICENSE)

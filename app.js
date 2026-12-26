@@ -8,7 +8,6 @@ const STALE_AFTER_MS = 60_000;
 
 const $ = (id) => document.getElementById(id);
 const count = (n) => n.toLocaleString('en-US');
-const plural = (n) => `${count(n)} ${n === 1 ? collection.singular : collection.name}`;
 
 const state = { ranks: null, market: null, wallet: null, budget: 0 };
 
@@ -32,9 +31,9 @@ function dollars(tokens) {
 }
 
 function cost(premium) {
-  if (premium === 0) return { main: 'Free', note: 'plus the network fee' };
+  if (premium === 0) return { main: 'Free', note: 'network fee only' };
   const tokens = premium < 0.01 ? premium.toFixed(3) : premium.toFixed(2);
-  return { main: `+${tokens} ${collection.token}`, note: dollars(premium) ?? 'plus the network fee' };
+  return { main: `+${tokens} ${collection.token}`, note: dollars(premium) ?? 'plus network fee' };
 }
 
 function picture(id) {
@@ -56,18 +55,17 @@ function rail(from, to) {
 }
 
 const side = (label, nft) =>
-  el('div', { class: 'side' }, picture(nft.id), el('div', {}, el('span', { class: 'role' }, label), el('strong', {}, `#${nft.id}`), el('span', {}, `Rank ${count(nft.rank)}`)));
+  el('div', { class: 'side' }, picture(nft.id), el('div', {}, el('span', { class: 'role' }, label), el('span', { class: 'number' }, `#${nft.id}`), el('span', { class: 'fine' }, `Rank ${count(nft.rank)}`)));
 
-const openLink = (id) => el('a', { class: 'open', href: `${collection.page}/${id}`, target: '_blank', rel: 'noopener' }, `Open #${id} on NFTX`);
+const openLink = (id) => el('a', { class: 'open', ariaLabel: `Open #${id} on NFTX`, href: `${collection.page}/${id}`, target: '_blank', rel: 'noopener' }, 'Open on NFTX');
 
 function ticket({ give, get }) {
   const price = cost(get.premium);
   return el(
     'li',
-    { class: 'ticket' },
-    el('div', { class: 'trade' }, side('Give', give), side('Get', get)),
-    el('div', { class: 'stub' }, el('p', { class: get.premium === 0 ? 'price free' : 'price' }, el('strong', {}, price.main), el('span', {}, price.note)), openLink(get.id)),
-    rail(give.rank, get.rank),
+    { class: 'swap' },
+    el('div', { class: 'trade' }, side('Give', give), side('Get', get), rail(give.rank, get.rank)),
+    el('div', { class: 'stub' }, el('p', {}, el('span', { class: get.premium === 0 ? 'status ok' : 'status warn' }, price.main), el('span', { class: 'fine' }, price.note)), openLink(get.id)),
   );
 }
 
@@ -78,27 +76,28 @@ function shelf(nfts, { withPrice = false } = {}) {
       {},
       picture(nft.id),
       el('a', { href: `${collection.page}/${nft.id}`, target: '_blank', rel: 'noopener' }, `#${nft.id}`),
-      el('span', {}, `Rank ${count(nft.rank)}`),
-      withPrice ? el('span', {}, cost(nft.premium).main) : null,
+      el('span', { class: 'fine' }, `Rank ${count(nft.rank)}`),
+      withPrice && nft.premium > 0 ? el('span', { class: 'fine' }, cost(nft.premium).main) : null,
     );
   return el('ul', { class: 'shelf' }, ...nfts.map(item));
 }
 
+/** The big line that answers the question, in the same place whatever the answer is. */
+const verdict = (main, detail) => el('div', { class: 'verdict' }, el('p', { class: 'big' }, main), el('p', { class: 'detail' }, detail));
+
 function renderMarket() {
   const { available, readAt, paused } = state.market;
   const free = available.filter((nft) => nft.premium === 0).length;
-  const time = readAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  $('market').textContent = paused
-    ? 'NFTX has paused this vault, so no swaps will go through right now.'
-    : `${plural(available.length)} in the vault, ${count(free)} of them free swaps. Read at ${time}.`;
-  $('refresh').hidden = false;
+  $('market').textContent = paused ? 'NFTX has paused this vault' : `${count(free)} free swaps in the vault`;
+  $('read-at').firstElementChild.textContent = `Read at ${readAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  $('read-at').hidden = false;
 }
 
 function renderBudget() {
   const label = (budget) => {
-    if (budget === 0) return ['Nothing', 'free swaps'];
-    if (budget === Infinity) return ['Any price', ''];
-    return [`Up to ${budget} ${collection.token}`, dollars(budget) ?? ''];
+    if (budget === 0) return ['Nothing', 'Free swaps'];
+    if (budget === Infinity) return ['Any price', 'Show all'];
+    return [`Up to ${budget} ${collection.token}`, dollars(budget) ?? 'Per swap'];
   };
   $('budget').querySelector('.choices').replaceChildren(
     ...BUDGETS.map((budget) => {
@@ -108,7 +107,7 @@ function renderBudget() {
         state.budget = budget;
         renderResults();
       });
-      return el('label', {}, input, el('span', {}, el('strong', {}, main), note ? el('small', {}, note) : null));
+      return el('label', {}, input, el('span', {}, main, el('small', {}, note)));
     }),
   );
   $('budget').hidden = false;
@@ -116,35 +115,26 @@ function renderBudget() {
 
 function renderResults() {
   const { market, wallet, ranks, budget } = state;
-  $('steps').hidden = !wallet;
+  $('steps').hidden = true;
   if (!wallet) {
     const nfts = rarestAvailable(market.available, budget);
-    return $('results').replaceChildren(
-      el('h2', {}, budget === 0 ? 'Rarest free swaps right now' : 'Rarest swaps right now'),
-      shelf(nfts, { withPrice: true }),
-    );
+    return $('results').replaceChildren(el('h2', {}, budget === 0 ? 'Rarest free swaps right now' : 'Rarest swaps right now'), shelf(nfts, { withPrice: true }));
   }
 
   const owned = ownedBy(market, ranks, wallet);
-  if (!owned.length) {
-    $('steps').hidden = true;
-    return $('results').replaceChildren(el('h2', {}, `No ${collection.name} in this wallet`), el('p', {}, `Check the address. If yours are listed or deposited somewhere, look up the wallet that holds them.`));
-  }
+  if (!owned.length) return $('results').replaceChildren(verdict(`No ${collection.name}`, "This wallet holds none. If yours are listed or deposited somewhere, they won't show here."));
 
   const { swaps, keep } = findSwaps({ owned, available: market.available, maxPremium: budget });
   const parts = [];
   if (swaps.length) {
-    parts.push(el('h2', {}, `${count(swaps.length)} of ${plural(owned.length)} can be swapped for a rarer one`), el('ul', { class: 'tickets' }, ...swaps.map(ticket)));
+    parts.push(verdict(`${count(swaps.length)} of ${count(owned.length)}`, `${swaps.length === 1 ? collection.singular : collection.name} can be swapped for a rarer one`), el('ul', { class: 'swaps' }, ...swaps.map(ticket)));
+    $('steps').hidden = false;
   } else {
-    const paidWouldHelp = findSwaps({ owned, available: market.available, maxPremium: Infinity }).swaps.length;
-    parts.push(
-      el('h2', {}, budget === 0 ? 'No free upgrades right now' : 'No upgrades at this price right now'),
-      el('p', {}, paidWouldHelp && budget !== Infinity ? 'A higher limit above finds some.' : 'Everything in this wallet is already rarer than what the vault offers.'),
-    );
-    $('steps').hidden = true;
+    const paidWouldHelp = budget !== Infinity && findSwaps({ owned, available: market.available, maxPremium: Infinity }).swaps.length > 0;
+    parts.push(verdict('No upgrades', paidWouldHelp ? 'Nothing rarer at this price. Adding a bit more on top finds some.' : 'Everything in this wallet is already rarer than what the vault offers.'));
   }
-  if (keep.length) parts.push(el('h2', {}, swaps.length ? 'Keep these' : 'In this wallet'), swaps.length ? el('p', {}, 'Nothing rarer is on offer at this price.') : null, shelf(keep));
-  $('results').replaceChildren(...parts.filter(Boolean));
+  if (keep.length) parts.push(el('h2', {}, swaps.length ? 'Keep these' : 'In this wallet'), shelf(keep));
+  $('results').replaceChildren(...parts);
 }
 
 let loading = null;
@@ -157,11 +147,10 @@ function load() {
       renderMarket();
       renderBudget();
       renderResults();
-      return true;
     } catch {
-      $('market').textContent = "Couldn't reach Ink. Check your connection, then refresh.";
-      $('refresh').hidden = false;
-      return false;
+      $('market').textContent = "Couldn't reach Ink";
+      $('read-at').firstElementChild.textContent = 'Check your connection, then try again.';
+      $('read-at').hidden = false;
     } finally {
       $('refresh').disabled = false;
       loading = null;
@@ -184,13 +173,10 @@ $('lookup').addEventListener('submit', async (event) => {
   }
   state.wallet = wallet;
   $('submit').disabled = true;
-  $('submit').textContent = 'Looking';
-  const fresh = state.market && Date.now() - state.market.readAt < STALE_AFTER_MS;
-  if (fresh) renderResults();
+  if (state.market && Date.now() - state.market.readAt < STALE_AFTER_MS) renderResults();
   else await load();
   $('submit').disabled = false;
-  $('submit').textContent = 'Find swaps';
-  if (state.market) $('results').scrollIntoView({ block: 'start' });
+  if (state.market) $('results').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 });
 
 load();

@@ -5,61 +5,62 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glowup</title>
 <meta name="description" content="Paste a wallet address to see which of its Thinkers can be swapped on NFTX for a rarer one, and what each swap costs. No wallet connection.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://wsrv.nl; connect-src 'self' https://rpc-gel.inkonchain.com https://rpc-qnd.inkonchain.com https://ink-rpc.publicnode.com https://rpc-ten.inkonchain.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://wsrv.nl; connect-src 'self' https://rpc-gel.inkonchain.com https://rpc-qnd.inkonchain.com https://ink-rpc.publicnode.com https://rpc-ten.inkonchain.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="greenhouse.webp" as="image" type="image/webp">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<header class="top">
-  <span class="brand">Glowup</span>
-  <a href="https://github.com/tnolin/glowup">Source code</a>
+<header class="hero">
+  <img src="greenhouse.webp" alt="" width="1500" height="500">
+  <div class="topbar">
+    <span class="chip">Glowup · Ink</span>
+    <a class="chip" href="https://github.com/tnolin/glowup">Source code</a>
+  </div>
 </header>
 
 <main>
-  <section class="counter" aria-labelledby="title">
-    <h1 id="title">Swap your Thinker for a rarer one</h1>
-    <p class="lead">Paste a wallet address to see which of its Thinkers can be swapped on NFTX for a rarer one, and what each swap costs. You don't connect a wallet.</p>
+  <p id="market" class="eyebrow" role="status">Reading the vault</p>
+  <h1>Glowup<span class="cursor" aria-hidden="true"></span></h1>
+  <p class="sub">Paste a wallet to see which of its Thinkers you can swap for a rarer one, and what each swap costs.</p>
+
+  <div class="card">
     <form id="lookup" novalidate>
       <label for="wallet">Wallet address</label>
-      <div class="field">
-        <input id="wallet" name="wallet" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="0x" aria-describedby="wallet-error">
-        <button type="submit" id="submit">Find swaps</button>
+      <div class="row">
+        <input id="wallet" name="wallet" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="0x..." aria-describedby="wallet-error">
+        <button type="submit" id="submit">Check</button>
       </div>
-      <p id="wallet-error" class="error" role="alert" hidden></p>
+      <p id="wallet-error" class="bad" role="alert" hidden></p>
     </form>
-  </section>
-
-  <section class="market" aria-label="Vault">
-    <p id="market" role="status">Reading the NFTX vault</p>
-    <button type="button" id="refresh" class="quiet" hidden>Refresh</button>
-  </section>
-
-  <fieldset id="budget" class="budget" hidden>
-    <legend>What you'd pay on top of your Thinker</legend>
-    <div class="choices"></div>
-  </fieldset>
+    <fieldset id="budget" hidden>
+      <legend>What you'd add on top</legend>
+      <div class="choices"></div>
+    </fieldset>
+    <p id="read-at" class="read-at" hidden><span></span> <button type="button" id="refresh">Refresh</button></p>
+  </div>
 
   <section id="results" aria-live="polite"></section>
 
-  <section id="steps" class="steps" hidden>
-    <h2>How to make a swap</h2>
-    <ol>
+  <section id="steps" hidden>
+    <h2>How to swap</h2>
+    <ol class="steps">
       <li>Open the Thinker you want on NFTX and choose Add to basket.</li>
       <li>In the basket, choose Pay with NFTs.</li>
       <li>Pick the Thinker you're giving up. Check the number.</li>
       <li>Choose Swap, or Trade Up for a paid one, and confirm in your wallet.</li>
     </ol>
-    <p>Anyone can take a Thinker from the vault at any time, so refresh this page before you swap.</p>
+    <p class="note">Anyone can take a Thinker from the vault at any time, so refresh this page before you swap.</p>
   </section>
-</main>
 
-<footer>
-  <p>Ranks use the same trait formula as NFTX, where 1 is the rarest. A rarer rank doesn't mean a higher price.</p>
-  <p>The address you paste never leaves this page. It reads the whole collection from Ink, then finds yours here in your browser. Pictures load through wsrv.nl.</p>
-  <p>Not affiliated with Thinkers or NFTX.</p>
-</footer>
+  <p class="note about">You don't connect a wallet, and the address you paste never leaves this page. Ranks use the same trait formula as NFTX, where 1 is the rarest. A rarer rank doesn't mean a higher price.</p>
+
+  <footer>
+    <span>Built by <a href="https://x.com/tnolin" target="_blank" rel="noopener">@tnolin</a></span>
+    <span>Not affiliated with NFTX or Thinkers</span>
+  </footer>
+</main>
 </body>
 </html>
