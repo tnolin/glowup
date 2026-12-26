@@ -1,0 +1,16 @@
+{
+  "name": "glowup",
+  "version": "1.0.0",
+  "description": "Find a rarer NFT you can swap yours for on Ink, and see what it costs. No wallet connection.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:tnolin/glowup",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "npx --yes serve .",
+    "test": "node --test",
+    "ranks": "node tools/build-ranks.mjs thinkers"
+  },
+  "devDependencies": { "ethers": "^6.13.0" }
+}
