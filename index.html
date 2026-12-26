@@ -9,8 +9,8 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="greenhouse.webp" as="image" type="image/webp">
-<link rel="stylesheet" href="style.css?v=11a42a0d">
-<script type="module" src="app.js?v=9b668cc0"></script>
+<link rel="stylesheet" href="style.css?v=9a602d17">
+<script type="module" src="app.js?v=bc44e7bd"></script>
 </head>
 <body>
 <header class="hero">
@@ -40,6 +40,35 @@
       <div class="choices"></div>
     </fieldset>
     <p id="read-at" class="read-at" hidden><span></span> <button type="button" id="refresh">Refresh</button></p>
+  </div>
+
+  <div id="thinking" class="thinking" hidden>
+    <svg viewBox="0 0 200 160" width="200" height="160" aria-hidden="true">
+      <g class="computer" stroke="#1f1d18" stroke-width="2" stroke-linejoin="round">
+        <path d="M50 136h30v10H50z" fill="#b8aa8e"/>
+        <rect x="36" y="145" width="58" height="8" rx="4" fill="#d9cfba"/>
+        <path d="M104 73l18 10v44l-18 11z" fill="#b8aa8e"/>
+        <rect x="20" y="70" width="86" height="69" rx="8" fill="#d9cfba"/>
+        <rect x="29" y="79" width="68" height="46" rx="9" fill="#2b372f"/>
+        <path d="M31 132h18" fill="none"/>
+        <circle class="light" cx="93" cy="132" r="2.5" fill="#8da35f" stroke="none"/>
+        <g class="eyes" fill="#e6ecd2" stroke="none">
+          <rect class="eye" x="48" y="93" width="8" height="14" rx="4"/>
+          <rect class="eye" x="70" y="93" width="8" height="14" rx="4"/>
+        </g>
+        <path class="mouth" d="M57 115q3-3 6 0t6 0" fill="none" stroke="#e6ecd2" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+      <g fill="#fffdf9" stroke="#1f1d18" stroke-width="2">
+        <circle class="puff" cx="119" cy="67" r="3.5"/>
+        <circle class="puff" cx="128" cy="56" r="5.5"/>
+        <path class="cloud" d="M127 41a13 13 0 0 1 1-25 17 17 0 0 1 30-7 14 14 0 0 1 24 8 12.5 12.5 0 0 1 1 24z" stroke-linejoin="round"/>
+      </g>
+      <g class="dots" fill="#4f5c37"><circle cx="143" cy="27" r="3.5"/><circle cx="156" cy="27" r="3.5"/><circle cx="169" cy="27" r="3.5"/></g>
+    </svg>
+    <div>
+      <p class="big">thinking<span class="cursor"></span></p>
+      <p class="detail">Checking all 3,333 Thinkers for what's in the vault</p>
+    </div>
   </div>
 
   <section id="results" aria-live="polite"></section>

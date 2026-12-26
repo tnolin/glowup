@@ -144,6 +144,9 @@ let loading = null;
 function load() {
   loading ??= (async () => {
     $('refresh').disabled = true;
+    $('thinking').hidden = false;
+    $('results').hidden = true;
+    $('steps').hidden = true;
     try {
       state.ranks ??= (await (await fetch(collection.ranks)).json()).ranks;
       state.market = await readMarket(collection, state.ranks);
@@ -155,6 +158,8 @@ function load() {
       $('read-at').firstElementChild.textContent = 'Check your connection, then try again.';
       $('read-at').hidden = false;
     } finally {
+      $('thinking').hidden = true;
+      $('results').hidden = false;
       $('refresh').disabled = false;
       loading = null;
     }

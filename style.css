@@ -83,6 +83,28 @@ h1 { margin: 10px 0 6px; font: 300 4rem/1 var(--sans); letter-spacing: -0.03em; 
 .read-at button:disabled { color: var(--muted); cursor: progress; }
 
 #results { scroll-margin-top: 20px; }
+
+/* Shown while the page reads the vault. The words sit where the answer will appear. */
+.thinking { display: flex; align-items: center; gap: 28px; margin: 36px 0 20px; }
+.thinking svg { flex: none; width: 176px; height: auto; overflow: visible; }
+.thinking .detail { margin-top: 10px; }
+.computer { transform-origin: 65px 153px; animation: ponder 3.6s ease-in-out infinite; }
+.eyes, .mouth { animation: glance 3.6s ease-in-out infinite; }
+.eye { transform-box: fill-box; transform-origin: center; animation: eye-blink 3.6s linear infinite; }
+.light { animation: blink 0.8s steps(1) infinite; }
+.puff, .cloud { transform-box: fill-box; transform-origin: center; animation: puff 1.8s ease-in-out infinite; }
+.puff:nth-child(2) { animation-delay: 0.15s; }
+.cloud { animation-name: float; animation-delay: 0.3s; }
+.dots { animation: float 1.8s ease-in-out 0.3s infinite; }
+.dots circle { animation: hop 1.2s ease-in-out infinite; }
+.dots circle:nth-child(2) { animation-delay: 0.15s; }
+.dots circle:nth-child(3) { animation-delay: 0.3s; }
+@keyframes ponder { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg); } }
+@keyframes glance { 0%, 12%, 100% { transform: none; } 22%, 50% { transform: translate(6px, -5px); } 60%, 84% { transform: translate(-5px, -4px); } }
+@keyframes eye-blink { 0%, 52%, 58%, 88%, 94%, 100% { transform: none; } 55%, 91% { transform: scaleY(0.1); } }
+@keyframes puff { 0%, 100% { transform: scale(0.8); } 50% { transform: scale(1.1); } }
+@keyframes float { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
+@keyframes hop { 0%, 60%, 100% { transform: none; opacity: 0.45; } 30% { transform: translateY(-6px); opacity: 1; } }
 h2 { margin: 44px 0 14px; color: var(--sage); }
 .verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 40px 0 20px; }
 .big { font: 300 4rem/1 var(--sans); letter-spacing: -0.03em; }
@@ -140,9 +162,12 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   .stub { flex-direction: row; flex-wrap: wrap; align-items: center; border-left: 0; border-top: 1px dashed var(--line); }
   .stub p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .shelf { grid-template-columns: repeat(3, 1fr); }
+  .thinking { gap: 18px; }
+  .thinking svg { width: 124px; }
+  .thinking .big { font-size: 2.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .cursor { animation: none; }
+  .cursor, .thinking svg * { animation: none; }
 }
