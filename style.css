@@ -3,7 +3,7 @@
   --card: #f8f4ed;
   --field: #fffdf9;
   --line: #d7cdbc;
-  --line-soft: #e3dbcd;
+  --underline: #a89d89;
   --ink: #1f1d18;
   --muted: #655c4c;
   --sage: #4f5c37;
@@ -32,12 +32,12 @@ body::before {
 h1, h2, p, ul, ol, fieldset { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 fieldset { min-width: 0; border: 0; }
-a { color: var(--ink); text-decoration: none; border-bottom: 1px solid #a89d89; }
+a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--underline); }
 a:hover { border-bottom-color: var(--ink); }
 :focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
 [hidden] { display: none !important; }
 
-/* Small typewriter labels, used wherever a word names something else on the page. */
+/* Small typewriter labels. */
 .chip, .eyebrow, h2, .card label, legend, .role, .status, .steps li::before, footer {
   font: 600 0.6875rem/1.4 var(--mono);
   letter-spacing: 0.2em;
@@ -79,12 +79,12 @@ h1 { margin: 10px 0 6px; font: 300 4rem/1 var(--sans); letter-spacing: -0.03em; 
 .choices input:checked + span { background: var(--sage-soft); border-color: var(--sage); }
 .choices input:focus-visible + span { outline: 2px solid var(--sage); outline-offset: 2px; }
 .read-at { margin-top: 14px; font: 0.8125rem/1.5 var(--mono); color: var(--muted); }
-.read-at button { padding: 0; font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid #a89d89; cursor: pointer; }
+.read-at button { padding: 0; font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--underline); cursor: pointer; }
 .read-at button:disabled { color: var(--muted); cursor: progress; }
 
 #results { scroll-margin-top: 20px; }
 
-/* Shown while the page reads the vault. The words sit where the answer will appear. */
+/* Shown while the page reads the vault. */
 .thinking { display: flex; align-items: center; gap: 28px; margin: 36px 0 20px; }
 .thinking svg { flex: none; width: 176px; height: auto; overflow: visible; }
 .thinking .detail { margin-top: 10px; }
@@ -105,6 +105,7 @@ h1 { margin: 10px 0 6px; font: 300 4rem/1 var(--sans); letter-spacing: -0.03em; 
 @keyframes puff { 0%, 100% { transform: scale(0.8); } 50% { transform: scale(1.1); } }
 @keyframes float { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
 @keyframes hop { 0%, 60%, 100% { transform: none; opacity: 0.45; } 30% { transform: translateY(-6px); opacity: 1; } }
+
 h2 { margin: 44px 0 14px; color: var(--sage); }
 .verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 40px 0 20px; }
 .big { font: 300 4rem/1 var(--sans); letter-spacing: -0.03em; }
@@ -140,8 +141,8 @@ h2 { margin: 44px 0 14px; color: var(--sage); }
 .shelf .picture { width: 100%; margin-bottom: 7px; }
 
 .steps { counter-reset: step; }
-.steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; align-items: baseline; padding: 11px 0; border-top: 1px solid #d9cfbf; }
-.steps li:last-child { border-bottom: 1px solid #d9cfbf; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line); }
+.steps li:last-child { border-bottom: 1px solid var(--line); }
 .steps li::before { content: counter(step); color: var(--sage); }
 .note { margin-top: 16px; font-size: 0.9375rem; color: var(--muted); text-wrap: pretty; }
 .about { margin-top: 44px; }

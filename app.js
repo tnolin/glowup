@@ -5,7 +5,7 @@ import { findSwaps, rarestAvailable } from './lib/upgrades.js';
 const collection = COLLECTIONS.thinkers;
 const BUDGETS = [0, 0.1, 0.5, Infinity];
 const STALE_AFTER_MS = 60_000;
-/** NFTX's website adds this on top of every swap, as a share of what the NFT you get is worth. */
+/** NFTX's website charges this on every swap, as a share of what the NFT you get is worth. */
 const SWAP_FEE = 0.01;
 
 const $ = (id) => document.getElementById(id);
@@ -33,16 +33,28 @@ function dollars(tokens) {
   return `about $${count(Math.round(amount))}`;
 }
 
+/** What a swap costs: a short label, and a note with the total in dollars when the token price is known. */
 function cost(premium) {
   const fee = (1 + premium) * SWAP_FEE;
-  if (premium === 0) return { main: '1% fee only', note: `${dollars(fee) ?? `${fee} ${collection.token}`} + gas` };
-  const tokens = premium < 0.01 ? premium.toFixed(3) : premium.toFixed(2);
-  return { main: `+${tokens} ${collection.token}`, note: dollars(premium) ? `${dollars(premium + fee)} with the 1% fee, plus gas` : 'plus the 1% fee and gas' };
+  const total = dollars(premium + fee);
+  if (premium === 0) return { label: '1% fee only', note: total ? `${total} + gas` : 'plus gas' };
+  const tokens = premium.toFixed(premium < 0.01 ? 3 : 2);
+  return {
+    label: `+${tokens} ${collection.token}`,
+    note: total ? `${total} with the 1% fee, plus gas` : 'plus the 1% fee and gas',
+  };
 }
 
 function picture(id) {
   const source = `img.nftx.io/v1/api.nftx.io/v1/media/ipfs/${collection.images}/${id}.png`;
-  const image = el('img', { src: `https://wsrv.nl/?url=${source}&w=240&h=240&output=webp&q=78`, alt: '', width: 120, height: 120, loading: 'lazy', decoding: 'async' });
+  const image = el('img', {
+    src: `https://wsrv.nl/?url=${source}&w=240&h=240&output=webp&q=78`,
+    alt: '',
+    width: 120,
+    height: 120,
+    loading: 'lazy',
+    decoding: 'async',
+  });
   image.addEventListener('error', () => image.remove(), { once: true });
   return el('div', { class: 'picture' }, image);
 }
@@ -51,25 +63,38 @@ function picture(id) {
 const position = (rank) => `${((100 * (rank - 1)) / (collection.supply - 1)).toFixed(2)}%`;
 
 function rail(from, to) {
-  const line = el('div', { class: 'rail', role: 'img', ariaLabel: `Rank moves from ${count(from)} to ${count(to)}` });
+  const line = el('div', { class: 'rail', role: 'img', 'aria-label': `Rank moves from ${count(from)} to ${count(to)}` });
   line.append(el('i', { class: 'move' }), el('i', { class: 'dot from' }), el('i', { class: 'dot to' }));
   line.style.setProperty('--from', position(from));
   line.style.setProperty('--to', position(to));
   return el('div', { class: 'scale' }, el('span', {}, 'Rarest'), line, el('span', {}, 'Common'));
 }
 
-const side = (label, nft) =>
-  el('div', { class: 'side' }, picture(nft.id), el('div', {}, el('span', { class: 'role' }, label), el('span', { class: 'number' }, `#${nft.id}`), el('span', { class: 'fine' }, `Rank ${count(nft.rank)}`)));
+const fine = (text) => el('span', { class: 'fine' }, text);
 
-const openLink = (id) => el('a', { class: 'open', ariaLabel: `Open #${id} on NFTX`, href: `${collection.page}/${id}`, target: '_blank', rel: 'noopener' }, 'Open on NFTX');
+const nftxLink = (id, text, props = {}) =>
+  el('a', { href: `${collection.page}/${id}`, target: '_blank', rel: 'noopener', ...props }, text);
+
+function side(role, nft) {
+  const details = el(
+    'div',
+    {},
+    el('span', { class: 'role' }, role),
+    el('span', { class: 'number' }, `#${nft.id}`),
+    fine(`Rank ${count(nft.rank)}`),
+  );
+  return el('div', { class: 'side' }, picture(nft.id), details);
+}
 
 function ticket({ give, get }) {
-  const price = cost(get.premium);
+  const { label, note } = cost(get.premium);
+  const status = el('span', { class: get.premium === 0 ? 'status ok' : 'status warn' }, label);
+  const link = nftxLink(get.id, 'Open on NFTX', { class: 'open', 'aria-label': `Open on NFTX: #${get.id}` });
   return el(
     'li',
     { class: 'swap' },
     el('div', { class: 'trade' }, side('Give', give), side('Get', get), rail(give.rank, get.rank)),
-    el('div', { class: 'stub' }, el('p', {}, el('span', { class: get.premium === 0 ? 'status ok' : 'status warn' }, price.main), el('span', { class: 'fine' }, price.note)), openLink(get.id)),
+    el('div', { class: 'stub' }, el('p', {}, status, fine(note)), link),
   );
 }
 
@@ -79,21 +104,30 @@ function shelf(nfts, { withPrice = false } = {}) {
       'li',
       {},
       picture(nft.id),
-      el('a', { href: `${collection.page}/${nft.id}`, target: '_blank', rel: 'noopener' }, `#${nft.id}`),
-      el('span', { class: 'fine' }, `Rank ${count(nft.rank)}`),
-      withPrice && nft.premium > 0 ? el('span', { class: 'fine' }, cost(nft.premium).main) : null,
+      nftxLink(nft.id, `#${nft.id}`),
+      fine(`Rank ${count(nft.rank)}`),
+      withPrice && nft.premium > 0 ? fine(cost(nft.premium).label) : null,
     );
   return el('ul', { class: 'shelf' }, ...nfts.map(item));
 }
 
-/** The big line that answers the question, in the same place whatever the answer is. */
-const verdict = (main, detail) => el('div', { class: 'verdict' }, el('p', { class: 'big' }, main), el('p', { class: 'detail' }, detail));
+/** The big line that answers the question. */
+const verdict = (answer, detail) =>
+  el('div', { class: 'verdict' }, el('p', { class: 'big' }, answer), el('p', { class: 'detail' }, detail));
+
+const clock = (date) => date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+/** Sets the line above the title and the one next to the Refresh button. */
+function renderStatus(headline, detail) {
+  $('market').textContent = headline;
+  $('read-at').firstElementChild.textContent = detail;
+  $('read-at').hidden = false;
+}
 
 function renderMarket() {
   const { available, readAt, paused } = state.market;
-  $('market').textContent = paused ? 'NFTX has paused this vault' : `${count(available.length)} ${collection.name} in the NFTX vault`;
-  $('read-at').firstElementChild.textContent = `Read at ${readAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-  $('read-at').hidden = false;
+  const headline = paused ? 'NFTX has paused this vault' : `${count(available.length)} ${collection.name} in the NFTX vault`;
+  renderStatus(headline, `Read at ${clock(readAt)}`);
 }
 
 function renderBudget() {
@@ -116,28 +150,45 @@ function renderBudget() {
   $('budget').hidden = false;
 }
 
-function renderResults() {
+/** Before anyone enters a wallet: the rarest NFTs the vault has within the budget. */
+function vaultHighlights() {
+  const { market, budget } = state;
+  let title = 'Rarest in this budget';
+  if (budget === 0) title = 'Rarest for just the 1% fee';
+  if (budget === Infinity) title = 'Rarest in the vault';
+  return [el('h2', {}, title), shelf(rarestAvailable(market.available, budget), { withPrice: true })];
+}
+
+function walletResults() {
   const { market, wallet, ranks, budget } = state;
-  $('steps').hidden = true;
-  if (!wallet) {
-    const nfts = rarestAvailable(market.available, budget);
-    return $('results').replaceChildren(el('h2', {}, budget === 0 ? 'Rarest for just the 1% fee' : budget === Infinity ? 'Rarest in the vault' : 'Rarest in this budget'), shelf(nfts, { withPrice: true }));
+  const { available } = market;
+  const owned = ownedBy(market, ranks, wallet);
+  if (!owned.length) {
+    return [verdict(`No ${collection.name}`, "This wallet doesn't hold any. If yours are listed or deposited, they won't show up here.")];
   }
 
-  const owned = ownedBy(market, ranks, wallet);
-  if (!owned.length) return $('results').replaceChildren(verdict(`No ${collection.name}`, "This wallet holds none. If yours are listed or deposited somewhere, they won't show here."));
-
-  const { swaps, keep } = findSwaps({ owned, available: market.available, maxPremium: budget });
+  const { swaps, keep } = findSwaps({ owned, available, maxPremium: budget });
   const parts = [];
   if (swaps.length) {
-    parts.push(verdict(`${count(swaps.length)} of ${count(owned.length)}`, `${swaps.length === 1 ? `${collection.singular} has` : `${collection.name} have`} a rarer match on NFTX`), el('ul', { class: 'swaps' }, ...swaps.map(ticket)));
-    $('steps').hidden = false;
+    const subject = swaps.length === 1 ? `${collection.singular} has` : `${collection.name} have`;
+    parts.push(
+      verdict(`${count(swaps.length)} of ${count(owned.length)}`, `${subject} a rarer match on NFTX`),
+      el('ul', { class: 'swaps' }, ...swaps.map(ticket)),
+    );
   } else {
-    const paidWouldHelp = budget !== Infinity && findSwaps({ owned, available: market.available, maxPremium: Infinity }).swaps.length > 0;
-    parts.push(verdict('No upgrades', paidWouldHelp ? 'Nothing rarer at this price. Adding a bit more on top finds some.' : 'Everything in this wallet is already rarer than what the vault offers.'));
+    const anyAtAll = findSwaps({ owned, available, maxPremium: Infinity }).swaps.length > 0;
+    const reason = anyAtAll
+      ? "There's nothing rarer at this price, but a bigger budget finds some."
+      : 'Everything in this wallet is already rarer than what the vault offers.';
+    parts.push(verdict('No upgrades', reason));
   }
   if (keep.length) parts.push(el('h2', {}, swaps.length ? 'Keep these' : 'In this wallet'), shelf(keep));
-  $('results').replaceChildren(...parts);
+  return parts;
+}
+
+function renderResults() {
+  $('results').replaceChildren(...(state.wallet ? walletResults() : vaultHighlights()));
+  $('steps').hidden = !$('results').querySelector('.swaps');
 }
 
 let loading = null;
@@ -153,10 +204,13 @@ function load() {
       renderMarket();
       renderBudget();
       renderResults();
-    } catch {
-      $('market').textContent = "Couldn't reach Ink";
-      $('read-at').firstElementChild.textContent = 'Check your connection, then try again.';
-      $('read-at').hidden = false;
+    } catch (error) {
+      console.error(error);
+      // Keep the last good read, but match it to the wallet that is in the box now.
+      const { market } = state;
+      const detail = market ? `Still using what was read at ${clock(market.readAt)}.` : 'Check your connection, then try again.';
+      renderStatus("Couldn't reach Ink", detail);
+      if (market) renderResults();
     } finally {
       $('thinking').hidden = true;
       $('results').hidden = false;
@@ -176,7 +230,7 @@ $('lookup').addEventListener('submit', async (event) => {
   $('wallet-error').hidden = valid;
   $('wallet').setAttribute('aria-invalid', String(!valid));
   if (!valid) {
-    $('wallet-error').textContent = "That isn't a wallet address. One starts with 0x and has 42 characters.";
+    $('wallet-error').textContent = 'A wallet address starts with 0x and has 42 characters.';
     return;
   }
   state.wallet = wallet;
@@ -184,7 +238,7 @@ $('lookup').addEventListener('submit', async (event) => {
   if (state.market && Date.now() - state.market.readAt < STALE_AFTER_MS) renderResults();
   else await load();
   $('submit').disabled = false;
-  if (state.market) $('results').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (state.market) $('results').scrollIntoView();
 });
 
 load();

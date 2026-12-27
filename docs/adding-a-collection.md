@@ -1,22 +1,25 @@
 # Adding a collection
 
-A collection can be added if it trades in an NFTX v4 vault on Ink, its IDs run from 1 to the supply, and it has public metadata.
+A collection will work if it trades in an NFTX v4 vault on Ink, has public metadata, and its IDs run from 1 to the supply.
 
-1. Add its metadata source to `SOURCES` in [`tools/build-ranks.mjs`](../tools/build-ranks.mjs), then run `node tools/build-ranks.mjs <name>`.
-2. Add an entry to [`lib/collections.js`](../lib/collections.js):
+1. Add an entry to [`lib/collections.js`](../lib/collections.js) with these fields:
 
-| Field | What to put |
-| --- | --- |
-| `name`, `singular` | How the page writes many and one of them |
-| `token` | Symbol of the vault token |
-| `nft` | Address of the NFT contract |
-| `supply` | Number of NFTs |
-| `ranks` | Path to the file from step 1 |
-| `page` | The collection's page on NFTX |
-| `images` | IPFS folder with the pictures |
-| `pricePools` | IDs of the Uniswap v4 pools that price the token in dollars |
+   | Field | What to put |
+   | --- | --- |
+   | `name`, `singular` | What the page calls several of them, and one |
+   | `token` | Symbol of the vault token |
+   | `nft` | Address of the NFT contract |
+   | `supply` | Number of NFTs |
+   | `ranks` | Where to save the rank file, such as `data/thinkers.json` |
+   | `metadata` | IPFS folder with the metadata |
+   | `page` | The collection's page on NFTX |
+   | `images` | IPFS folder with the pictures |
+   | `pricePools` | IDs of the two Uniswap v4 pools that price the token, and the decimals of the dollar token |
 
-3. Add the storage slot of each new pool to `PRICE_SLOTS` in [`lib/nftx.js`](../lib/nftx.js). The tests print the expected value if it is wrong.
+   Both pools need to share a token, and it has to be the first currency in each. For Thinkers that's wQQQx, which trades against THINK in one pool and USDG in the other.
+
+2. Run `node tools/build-ranks.mjs <name>` to create the rank file.
+3. Add the storage slot of each new pool to `PRICE_SLOTS` in [`lib/nftx.js`](../lib/nftx.js). If one is wrong, the tests print the right value.
 4. Compare at least 20 ranks with the ones on NFTX and add them to the tests.
 
-The page shows one collection today. A second one also needs a picker in [`app.js`](../app.js).
+The page only shows one collection today. A second one also needs a picker in [`app.js`](../app.js) and its own wording in [`index.html`](../index.html).
