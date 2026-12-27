@@ -86,7 +86,7 @@ function shelf(nfts, { withPrice = false } = {}) {
   return el('ul', { class: 'shelf' }, ...nfts.map(item));
 }
 
-/** The big line that answers the question, in the same place whatever the answer is. */
+/** The headline result, with a line of detail under it. */
 const verdict = (main, detail) => el('div', { class: 'verdict' }, el('p', { class: 'big' }, main), el('p', { class: 'detail' }, detail));
 
 function renderMarket() {
@@ -134,7 +134,7 @@ function renderResults() {
     $('steps').hidden = false;
   } else {
     const paidWouldHelp = budget !== Infinity && findSwaps({ owned, available: market.available, maxPremium: Infinity }).swaps.length > 0;
-    parts.push(verdict('No upgrades', paidWouldHelp ? 'Nothing rarer at this price. Adding a bit more on top finds some.' : 'Everything in this wallet is already rarer than what the vault offers.'));
+    parts.push(verdict('No upgrades', paidWouldHelp ? 'Nothing rarer at this price. Try a higher budget.' : 'Everything in this wallet is already rarer than what the vault offers.'));
   }
   if (keep.length) parts.push(el('h2', {}, swaps.length ? 'Keep these' : 'In this wallet'), shelf(keep));
   $('results').replaceChildren(...parts);

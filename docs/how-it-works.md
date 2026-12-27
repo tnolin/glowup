@@ -51,6 +51,6 @@ One token is priced from two Uniswap v4 pools on Ink. For Thinkers, those are TH
 | Address | Why |
 | --- | --- |
 | Public Ink endpoints listed in [`lib/chain.js`](../lib/chain.js) | Reading the chain |
-| `wsrv.nl` | Small versions of the pictures |
+| `wsrv.nl` | Small versions of the pictures. It can see which NFTs you're viewing, but not the address you paste |
 
 A content security policy in [`index.html`](../index.html) blocks every other connection.

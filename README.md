@@ -9,8 +9,8 @@ Find a rarer NFT you can swap yours for on Ink, and see what it costs. Paste a w
 
 **[Open Glowup](https://tnolin.github.io/glowup/)**
 
-- **No wallet connection.** The page can't ask for a signature or send a transaction. Glowup only finds swaps. You make them yourself on NFTX.
-- **Your address stays with you.** The page reads the whole collection and finds your NFTs in the browser, so the address is never sent anywhere.
+- **No wallet connection.** The page can't ask for a signature or send a transaction. You make the swap yourself on NFTX.
+- **Your address isn't sent anywhere.** The page finds your NFTs in the browser. Their pictures load from wsrv.nl, which can see which NFTs you're viewing.
 - **Cheapest first.** On NFTX, trading one floor NFT for another costs a 1% swap fee plus gas. Set a budget if you'd also pay extra for something rarer.
 
 ## Collections
