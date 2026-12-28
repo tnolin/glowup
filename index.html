@@ -10,7 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="greenhouse.webp" as="image" type="image/webp">
 <link rel="stylesheet" href="style.css?v=bc0ce838">
-<script type="module" src="app.js?v=c016acff"></script>
+<script type="module" src="app.js?v=fdd2706d"></script>
 </head>
 <body>
 <header class="hero">
@@ -30,7 +30,7 @@
     <form id="lookup" novalidate>
       <label for="wallet">Wallet address</label>
       <div class="row">
-        <input id="wallet" name="wallet" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="0x..." aria-describedby="wallet-error">
+        <input id="wallet" name="wallet" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="0x... or name.ink" aria-describedby="wallet-error">
         <button type="submit" id="submit">Check</button>
       </div>
       <p id="wallet-error" class="bad" role="alert" hidden></p>
@@ -85,7 +85,7 @@
     <p class="note">Anyone can take a Thinker from the vault at any time, so refresh this page before you swap.</p>
   </section>
 
-  <p class="note about">Glowup only finds swaps. You make them yourself on NFTX, which charges a 1% swap fee. You don't connect a wallet here, and the address you paste never leaves this page. Ranks use the same trait formula as NFTX, with 1 as the rarest, and a rarer rank doesn't mean a higher price.</p>
+  <p class="note about">Glowup only finds swaps. You make them yourself on NFTX, which charges a 1% swap fee. You don't connect a wallet here, and the address you paste never leaves this page. If you enter a .ink name, only the name is sent, to look it up on Ink. Ranks use the same trait formula as NFTX, with 1 as the rarest, and a rarer rank doesn't mean a higher price.</p>
 
   <footer>
     <span>Built by <a href="https://x.com/tnolin" target="_blank" rel="noopener">@tnolin</a></span>

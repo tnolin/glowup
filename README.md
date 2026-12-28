@@ -4,7 +4,7 @@
 
 [![Test](https://github.com/tnolin/glowup/actions/workflows/test.yml/badge.svg)](https://github.com/tnolin/glowup/actions/workflows/test.yml)
 
-Paste a wallet and Glowup finds rarer [Thinkers](https://nftx.io/ink/collections/thinkers) you could swap yours for on NFTX, along with what each swap would cost.
+Paste a wallet address or an [Ink Name Service](https://inknameservice.xyz) name, and Glowup finds rarer [Thinkers](https://nftx.io/ink/collections/thinkers) you could swap yours for on NFTX, along with what each swap would cost.
 
 **[Open Glowup](https://tnolin.github.io/glowup/)**
 
@@ -12,7 +12,7 @@ Paste a wallet and Glowup finds rarer [Thinkers](https://nftx.io/ink/collections
 
 NFTX keeps a vault of Thinkers on Ink and lets you trade one of yours for one of theirs. Many of them only cost a 1% swap fee and gas, while others have a price on top. Glowup reads what's in the vault and matches your most common Thinkers with the rarest ones on offer.
 
-You never connect a wallet. The page has no way to ask for a signature or send a transaction, so the swap itself happens on NFTX. Your address stays in your browser too, because the page reads the whole collection and picks out yours there.
+You never connect a wallet. The page has no way to ask for a signature or send a transaction, so the swap itself happens on NFTX. Your address stays in your browser too, because the page reads the whole collection and picks out yours there. If you enter a .ink name, the page sends only the name to an Ink endpoint to look it up.
 
 [How it works](docs/how-it-works.md) covers the details, including where each number comes from.
 

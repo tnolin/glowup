@@ -1,4 +1,5 @@
 import { COLLECTIONS } from './lib/collections.js';
+import { findAddress, isName } from './lib/names.js';
 import { ownedBy, readMarket } from './lib/nftx.js';
 import { findSwaps, rarestAvailable } from './lib/upgrades.js';
 
@@ -223,18 +224,41 @@ function load() {
 
 $('refresh').addEventListener('click', load);
 
+/** Shows what's wrong with the wallet box, or clears it when there's no message. */
+function setWalletError(message = '') {
+  $('wallet-error').textContent = message;
+  $('wallet-error').hidden = !message;
+  $('wallet').setAttribute('aria-invalid', String(Boolean(message)));
+}
+
+/** Turns what was typed into an address. Returns null after showing why it couldn't. */
+async function readWallet(text) {
+  if (/^0x[0-9a-fA-F]{40}$/.test(text)) return text;
+  if (!isName(text)) {
+    setWalletError('Enter a wallet address (0x and 40 more characters) or a name ending in .ink.');
+    return null;
+  }
+  try {
+    const address = await findAddress(text);
+    if (!address) setWalletError(`${text} isn't registered or doesn't point to a wallet.`);
+    return address;
+  } catch (error) {
+    console.error(error);
+    setWalletError(`Couldn't look up ${text}. Check your connection, then try again.`);
+    return null;
+  }
+}
+
 $('lookup').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const wallet = $('wallet').value.trim();
-  const valid = /^0x[0-9a-fA-F]{40}$/.test(wallet);
-  $('wallet-error').hidden = valid;
-  $('wallet').setAttribute('aria-invalid', String(!valid));
-  if (!valid) {
-    $('wallet-error').textContent = 'A wallet address starts with 0x and has 42 characters.';
+  setWalletError();
+  $('submit').disabled = true;
+  const wallet = await readWallet($('wallet').value.trim());
+  if (!wallet) {
+    $('submit').disabled = false;
     return;
   }
   state.wallet = wallet;
-  $('submit').disabled = true;
   if (state.market && Date.now() - state.market.readAt < STALE_AFTER_MS) renderResults();
   else await load();
   $('submit').disabled = false;

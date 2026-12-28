@@ -6,6 +6,8 @@ Every number on the page comes from public data on Ink, except the ranks. Those 
 
 The page reads the owner of every NFT in the collection, then looks for your address in that list. The search happens in your browser, so the address isn't sent anywhere.
 
+You can also enter an Ink Name Service name, such as `name.ink` or `sub.name.ink`. The page asks the registry's `lookup` function which address the name points to, then searches for that address in the same way. The name goes to one of the Ink endpoints below. The address a name points to can differ from the wallet that owns the name.
+
 ## Reading the vault
 
 NFTX keeps deposited NFTs in a contract called the Locker. For each one, the page asks the Listings contract for `getListingPrice`. The answer is in vault tokens, and every NFT you hand in is worth 1.00.
@@ -20,6 +22,7 @@ Expired listings slowly drop to 1.00, which is why you'll see odd prices like 1.
 | Contract | Address on Ink |
 | --- | --- |
 | Locker | [`0x0006741672715b36f5107e7e2c40d1a76e8d3e9c`](https://explorer.inkonchain.com/address/0x0006741672715b36f5107e7e2c40d1a76e8d3e9c) |
+| Ink Name Service registry | [`0x1b6e1b7d7c88010Cb15b6900f0B8c97FC12D1D65`](https://explorer.inkonchain.com/address/0x1b6e1b7d7c88010Cb15b6900f0B8c97FC12D1D65) |
 | Listings | [`0xf1488bd5cbe5248ff5c5ae6b12e2e135de4ee4f7`](https://explorer.inkonchain.com/address/0xf1488bd5cbe5248ff5c5ae6b12e2e135de4ee4f7) |
 
 ## The swap fee
@@ -53,4 +56,4 @@ The token price comes from two Uniswap v4 pools on Ink. For Thinkers, those are 
 | The Ink endpoints in [`lib/chain.js`](../lib/chain.js) | Reading the chain |
 | `wsrv.nl` | Small versions of the pictures |
 
-A content security policy in [`index.html`](../index.html) blocks everything else. None of these receive your address, but `wsrv.nl` can see which pictures your browser loads, and that includes your own NFTs.
+A content security policy in [`index.html`](../index.html) blocks everything else. None of these receive the address you paste. If you enter a name, an Ink endpoint sees the name. `wsrv.nl` can see which pictures your browser loads, and that includes your own NFTs.
