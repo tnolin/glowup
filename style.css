@@ -212,8 +212,8 @@ button.nft { height: 100%; width: 100%; padding: 0; text-align: left; font: inhe
 .staked { color: var(--sage); }
 .burned { color: var(--burn); }
 .link { padding: 0; font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--underline); cursor: pointer; }
-.link:disabled { color: var(--muted); border-bottom-color: transparent; cursor: default; }
-.tally .link + .link { margin-left: 12px; }
+.tally .link { margin-left: 12px; }
+.tally .send { margin-top: 10px; }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 32px 0 14px; }
 .head h2 { margin: 0; }
 .toggle { display: flex; align-items: center; gap: 10px; font-size: 0.9375rem; cursor: pointer; }

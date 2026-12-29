@@ -9,8 +9,8 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="greenhouse.webp" as="image" type="image/webp">
-<link rel="stylesheet" href="style.css?v=c7dd938e">
-<script type="module" src="app.js?v=cfe38384"></script>
+<link rel="stylesheet" href="style.css?v=3766acfa">
+<script type="module" src="app.js?v=472160e6"></script>
 </head>
 <body>
 <header class="hero">
@@ -129,8 +129,9 @@
           </div>
           <div class="tally">
             <p><b id="staked" class="staked"></b> · <b id="burned" class="burned"></b></p>
-            <p id="left-out"></p>
-            <button type="button" id="share" class="link" disabled>Share</button> <button type="button" id="clear" class="link">Clear</button>
+            <p id="counts"><span id="left-out"></span><button type="button" id="clear" class="link">Clear</button></p>
+            <p id="pick-first" class="burned" role="alert" hidden><b>Pick a Thinker first</b></p>
+            <button type="button" id="share" class="send">Share</button>
           </div>
         </div>
 
