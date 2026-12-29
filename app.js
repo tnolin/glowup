@@ -1,18 +1,38 @@
 import { COLLECTIONS } from './lib/collections.js';
 import { findAddress, isName } from './lib/names.js';
 import { ownedBy, readMarket } from './lib/nftx.js';
-import { findSwaps, rarestAvailable } from './lib/upgrades.js';
+import { BURN, OUT, STAKE, bestUpgrades, plans, replacementTokens, tierOf, totalWeight, weightOf } from './lib/rewards.js';
+import { findSwaps, maxPremiumFor, rarestAvailable, swapTokens } from './lib/upgrades.js';
 
 const collection = COLLECTIONS.thinkers;
-const BUDGETS = [0, 0.1, 0.5, Infinity];
+/** What someone would spend on a swap, in dollars. */
+const BUDGETS = [0, 400, 750, Infinity];
+const TIER_FILTERS = [['All', null], ['Costumes', 'Costume'], ['Rares', 'Rare'], ['Standard', 'Standard']];
+const FOR_SALE = 12;
 const STALE_AFTER_MS = 60_000;
-/** NFTX's website charges this on every swap, as a share of what the NFT you get is worth. */
-const SWAP_FEE = 0.01;
+const BURN_STARTS = new Date('2027-01-01T15:00:00Z');
+/** How each choice reads on an NFT, in the order a click moves through them. */
+const CHOICES = [
+  { tag: '', state: 'not used' },
+  { tag: 'Stake', state: 'staked' },
+  { tag: 'Burn', state: 'burned' },
+];
 
 const $ = (id) => document.getElementById(id);
 const count = (n) => n.toLocaleString('en-US');
 
-const state = { ranks: null, market: null, wallet: null, budget: 0 };
+const state = {
+  ranks: null,
+  costumes: null,
+  market: null,
+  wallet: null,
+  owned: [],
+  budget: 0,
+  tier: null,
+  /** What happens to each owned ID: STAKE or BURN. Any ID not here is left out. */
+  choices: new Map(),
+  plans: [],
+};
 
 /** Builds an element. Text is always set as text, never as HTML. */
 function el(tag, props = {}, ...children) {
@@ -34,14 +54,14 @@ function dollars(tokens) {
   return `about $${count(Math.round(amount))}`;
 }
 
+const premiumTokens = (premium) => premium.toFixed(premium < 0.01 ? 3 : 2);
+
 /** What a swap costs: a short label, and a note with the total in dollars when the token price is known. */
 function cost(premium) {
-  const fee = (1 + premium) * SWAP_FEE;
-  const total = dollars(premium + fee);
+  const total = dollars(swapTokens(premium));
   if (premium === 0) return { label: '1% fee only', note: total ? `${total} + gas` : 'plus gas' };
-  const tokens = premium.toFixed(premium < 0.01 ? 3 : 2);
   return {
-    label: `+${tokens} ${collection.token}`,
+    label: `+${premiumTokens(premium)} ${collection.token}`,
     note: total ? `${total} with the 1% fee, plus gas` : 'plus the 1% fee and gas',
   };
 }
@@ -57,7 +77,7 @@ function picture(id) {
     decoding: 'async',
   });
   image.addEventListener('error', () => image.remove(), { once: true });
-  return el('div', { class: 'picture' }, image);
+  return el('span', { class: 'picture' }, image);
 }
 
 /** Where a rank sits between the rarest and the most common, as a percentage. */
@@ -73,6 +93,12 @@ function rail(from, to) {
 
 const fine = (text) => el('span', { class: 'fine' }, text);
 
+const times = (weight) => `${count(weight)}x`;
+
+/** Tier on the left, reward weight on the right. */
+const tierLine = (tier, weight = weightOf(tier, STAKE)) =>
+  el('span', { class: 'foot' }, el('span', { class: `t-${tier}` }, tier), el('span', { class: 'x' }, times(weight)));
+
 const nftxLink = (id, text, props = {}) =>
   el('a', { href: `${collection.page}/${id}`, target: '_blank', rel: 'noopener', ...props }, text);
 
@@ -83,8 +109,15 @@ function side(role, nft) {
     el('span', { class: 'role' }, role),
     el('span', { class: 'number' }, `#${nft.id}`),
     fine(`Rank ${count(nft.rank)}`),
+    tierLine(nft.tier),
   );
   return el('div', { class: 'side' }, picture(nft.id), details);
+}
+
+function weightChange(give, get) {
+  const [from, to] = [give, get].map((nft) => times(weightOf(nft.tier, STAKE)));
+  if (give.tier === get.tier) return `Both are ${give.tier}, so reward weight stays at ${from}`;
+  return `Reward weight goes from ${from} to ${to}`;
 }
 
 function ticket({ give, get }) {
@@ -94,21 +127,20 @@ function ticket({ give, get }) {
   return el(
     'li',
     { class: 'swap' },
-    el('div', { class: 'trade' }, side('Give', give), side('Get', get), rail(give.rank, get.rank)),
+    el(
+      'div',
+      { class: 'trade' },
+      side('Give', give),
+      side('Get', get),
+      rail(give.rank, get.rank),
+      el('span', { class: 'weightline' }, weightChange(give, get)),
+    ),
     el('div', { class: 'stub' }, el('p', {}, status, fine(note)), link),
   );
 }
 
-function shelf(nfts, { withPrice = false } = {}) {
-  const item = (nft) =>
-    el(
-      'li',
-      {},
-      picture(nft.id),
-      nftxLink(nft.id, `#${nft.id}`),
-      fine(`Rank ${count(nft.rank)}`),
-      withPrice && nft.premium > 0 ? fine(cost(nft.premium).label) : null,
-    );
+function shelf(nfts) {
+  const item = (nft) => el('li', {}, picture(nft.id), nftxLink(nft.id, `#${nft.id}`), fine(`Rank ${count(nft.rank)}`), tierLine(nft.tier));
   return el('ul', { class: 'shelf' }, ...nfts.map(item));
 }
 
@@ -131,44 +163,71 @@ function renderMarket() {
   renderStatus(headline, `Read at ${clock(readAt)}`);
 }
 
+/** A row of radio buttons. Each item is [value, text, optional note under it]. */
+function radios(name, items, selected, onPick) {
+  return items.map(([value, text, note]) => {
+    const input = el('input', { type: 'radio', name, checked: value === selected });
+    input.addEventListener('change', () => onPick(value));
+    return el('label', {}, input, el('span', {}, text, note ? el('small', {}, note) : null));
+  });
+}
+
 function renderBudget() {
+  const priced = state.market.tokenInDollars !== null;
+  const offered = BUDGETS.filter((budget) => priced || budget === 0 || budget === Infinity);
+  if (!offered.includes(state.budget)) state.budget = 0;
   const label = (budget) => {
-    if (budget === 0) return ['Nothing', '1% fee only'];
-    if (budget === Infinity) return ['Any price', 'Show all'];
-    return [`Up to ${budget} ${collection.token}`, dollars(budget) ? `${dollars(budget)} + fee` : 'plus the fee'];
+    if (budget === 0) return [budget, 'Nothing', '1% fee only'];
+    if (budget === Infinity) return [budget, 'Any price', 'Show all'];
+    return [budget, `Up to $${count(budget)}`, 'with the fee'];
   };
   $('budget').querySelector('.choices').replaceChildren(
-    ...BUDGETS.map((budget) => {
-      const [main, note] = label(budget);
-      const input = el('input', { type: 'radio', name: 'budget', checked: budget === state.budget });
-      input.addEventListener('change', () => {
-        state.budget = budget;
-        renderResults();
-      });
-      return el('label', {}, input, el('span', {}, main, el('small', {}, note)));
+    ...radios('budget', offered.map(label), state.budget, (budget) => {
+      state.budget = budget;
+      renderUpgrades();
     }),
   );
   $('budget').hidden = false;
 }
 
-/** Before anyone enters a wallet: the rarest NFTs the vault has within the budget. */
-function vaultHighlights() {
-  const { market, budget } = state;
-  let title = 'Rarest in this budget';
-  if (budget === 0) title = 'Rarest for just the 1% fee';
-  if (budget === Infinity) title = 'Rarest in the vault';
-  return [el('h2', {}, title), shelf(rarestAvailable(market.available, budget), { withPrice: true })];
+const maxPremium = () => maxPremiumFor(state.budget, state.market.tokenInDollars);
+
+/** A vault NFT with what it takes to get it: one of yours, plus this much. */
+function saleCard(nft) {
+  const total = dollars(swapTokens(nft.premium));
+  const price = total ? `${total} + yours` : `+${premiumTokens(nft.premium)} ${collection.token}, fee and yours`;
+  return el(
+    'li',
+    { class: 'nft' },
+    picture(nft.id),
+    el(
+      'span',
+      { class: 'in' },
+      el('span', { class: 'top' }, nftxLink(nft.id, `#${nft.id}`), fine(`Rank ${count(nft.rank)}`)),
+      tierLine(nft.tier),
+      el('span', { class: 'price' }, price[0].toUpperCase() + price.slice(1)),
+    ),
+  );
 }
 
-function walletResults() {
-  const { market, wallet, ranks, budget } = state;
-  const { available } = market;
-  const owned = ownedBy(market, ranks, wallet);
-  if (!owned.length) {
-    return [verdict(`No ${collection.name}`, "This wallet doesn't hold any. If yours are listed or deposited, they won't show up here.")];
-  }
+function renderSale() {
+  const wanted = state.market.available.filter((nft) => !state.tier || nft.tier === state.tier);
+  const shown = rarestAvailable(wanted, maxPremium(), FOR_SALE);
+  $('sale-list').replaceChildren(...shown.map(saleCard));
+  $('sale-empty').hidden = shown.length > 0;
+  $('sale-empty').textContent =
+    state.budget === Infinity ? 'Nothing for sale right now.' : 'Nothing at this price right now. A bigger budget finds some.';
+}
 
-  const { swaps, keep } = findSwaps({ owned, available, maxPremium: budget });
+const noneHeld = () =>
+  verdict(`No ${collection.name}`, "This wallet doesn't hold any. If yours are listed or deposited, they won't show up here.");
+
+function walletResults() {
+  const { market, owned } = state;
+  const { available } = market;
+  if (!owned.length) return [noneHeld()];
+
+  const { swaps, keep } = findSwaps({ owned, available, maxPremium: maxPremium() });
   const parts = [];
   if (swaps.length) {
     const subject = swaps.length === 1 ? `${collection.singular} has` : `${collection.name} have`;
@@ -180,16 +239,151 @@ function walletResults() {
     const anyAtAll = findSwaps({ owned, available, maxPremium: Infinity }).swaps.length > 0;
     const reason = anyAtAll
       ? "There's nothing rarer at this price, but a bigger budget finds some."
-      : 'Everything in this wallet is already rarer than what the vault offers.';
+      : 'The vault has nothing rarer than these in the same tier or higher.';
     parts.push(verdict('No upgrades', reason));
   }
   if (keep.length) parts.push(el('h2', {}, swaps.length ? 'Keep these' : 'In this wallet'), shelf(keep));
   return parts;
 }
 
-function renderResults() {
-  $('results').replaceChildren(...(state.wallet ? walletResults() : vaultHighlights()));
+function renderUpgrades() {
+  $('results').replaceChildren(...(state.wallet ? walletResults() : []));
   $('steps').hidden = !$('results').querySelector('.swaps');
+  renderSale();
+}
+
+/** Shows one NFT's choice on its card, without rebuilding the grid. */
+function paintNft(button, nft) {
+  const choice = state.choices.get(nft.id) ?? OUT;
+  const { tag, state: word } = CHOICES[choice];
+  const weight = weightOf(nft.tier, choice === OUT ? STAKE : choice);
+  button.setAttribute('data-s', choice);
+  button.setAttribute('aria-label', `#${nft.id}, ${nft.tier}, rank ${count(nft.rank)}, weight ${times(weight)}, ${word}`);
+  button.querySelector('.tag').textContent = tag;
+  button.querySelector('.x').textContent = times(weight);
+}
+
+/** Updates the total, the tally and which plan matches the choices. */
+function renderTotal() {
+  const { owned, choices } = state;
+  $('sum').textContent = times(totalWeight(owned, choices));
+  const chosen = (choice) => owned.filter(({ id }) => (choices.get(id) ?? OUT) === choice).length;
+  $('staked').textContent = `${count(chosen(STAKE))} staked`;
+  $('burned').textContent = `${count(chosen(BURN))} burned`;
+  $('left-out').textContent = `${count(chosen(OUT))} left out`;
+  for (const { plan, button } of state.plans) {
+    const matches = owned.every(({ id }) => (choices.get(id) ?? OUT) === plan.choices.get(id));
+    button.setAttribute('aria-pressed', String(matches));
+  }
+}
+
+function nftButton(nft) {
+  const button = el(
+    'button',
+    { class: 'nft', type: 'button' },
+    picture(nft.id),
+    el('span', { class: 'tag' }),
+    el(
+      'span',
+      { class: 'in' },
+      el('span', { class: 'top' }, el('span', { class: 'id' }, `#${nft.id}`), fine(`Rank ${count(nft.rank)}`)),
+      tierLine(nft.tier),
+    ),
+  );
+  paintNft(button, nft);
+  button.addEventListener('click', () => {
+    const next = ((state.choices.get(nft.id) ?? OUT) + 1) % CHOICES.length;
+    if (next === OUT) state.choices.delete(nft.id);
+    else state.choices.set(nft.id, next);
+    paintNft(button, nft);
+    renderTotal();
+  });
+  return el('li', {}, button);
+}
+
+/** Sets every choice at once, from a plan or from Clear. */
+function choose(choices) {
+  state.choices = new Map(choices);
+  [...$('grid').children].forEach((item, i) => paintNft(item.firstChild, state.owned[i]));
+  renderTotal();
+}
+
+function planLine({ burned }) {
+  if (!burned.length) return 'You get them all back after 16 weeks';
+  const { tier } = burned[0];
+  const gone = `Gone for good: ${count(burned.length)} ${tier}${burned.length > 1 ? 's' : ''}`;
+  const tokens = replacementTokens(burned, state.market.available);
+  const price = tokens === null ? null : dollars(tokens);
+  return price ? `${gone}, ${price} to replace on NFTX` : gone;
+}
+
+function renderPlans() {
+  state.plans = plans(state.owned, { burns: $('allow').checked }).map((plan) => {
+    const button = el(
+      'button',
+      { class: 'plan', type: 'button' },
+      el('strong', {}, plan.name),
+      el('span', { class: 'w' }, times(plan.weight)),
+      fine(planLine(plan)),
+    );
+    button.addEventListener('click', () => choose(plan.choices));
+    return { plan, button };
+  });
+  $('plans').replaceChildren(...state.plans.map(({ button }) => el('li', {}, button)));
+  renderTotal();
+}
+
+function upgradeRow({ give, get, gain }) {
+  const total = dollars(swapTokens(get.premium));
+  const price = total ? `${total} with the fee` : `+${premiumTokens(get.premium)} ${collection.token} plus the fee`;
+  return el(
+    'li',
+    { class: 'up' },
+    picture(get.id),
+    el(
+      'p',
+      {},
+      `Swap #${give.id} for `,
+      nftxLink(get.id, `#${get.id}`),
+      ' ',
+      el('span', { class: `t-${get.tier}` }, get.tier),
+      el('br'),
+      fine(`NFTX, ${price}`),
+    ),
+    el('p', { class: 'gain' }, `+${times(gain)}`, el('small', {}, 'if staked')),
+  );
+}
+
+function renderRewards() {
+  const { market, wallet, owned } = state;
+  const held = Boolean(wallet && market && owned.length);
+  $('mine').hidden = !held;
+  $('ask').replaceChildren(
+    ...(held ? [] : [wallet && market ? noneHeld() : el('p', { class: 'note' }, 'Paste a wallet above to see its reward weight.')]),
+  );
+  if (!held) return;
+
+  $('grid').replaceChildren(...owned.map(nftButton));
+  renderPlans();
+  const upgrades = bestUpgrades(owned, market.available);
+  $('ups').replaceChildren(...upgrades.map(upgradeRow));
+  $('ups-empty').hidden = upgrades.length > 0;
+}
+
+/** Reads the wallet's NFTs from the market, keeping choices only for the ones still there. */
+function setOwned() {
+  const { market, wallet, ranks } = state;
+  state.owned = wallet ? ownedBy(market, ranks, wallet).map(withTier).sort((a, b) => a.rank - b.rank) : [];
+  const held = new Set(state.owned.map(({ id }) => id));
+  for (const id of state.choices.keys()) if (!held.has(id)) state.choices.delete(id);
+}
+
+const withTier = (nft) => ({ ...nft, tier: tierOf(nft, collection, state.costumes) });
+
+function renderAll() {
+  setOwned();
+  renderUpgrades();
+  renderRewards();
 }
 
 let loading = null;
@@ -197,24 +391,32 @@ function load() {
   loading ??= (async () => {
     $('refresh').disabled = true;
     $('thinking').hidden = false;
-    $('results').hidden = true;
-    $('steps').hidden = true;
+    for (const id of ['results', 'sale', 'steps', 'rewards-wallet']) $(id).hidden = true;
     try {
-      state.ranks ??= (await (await fetch(collection.ranks)).json()).ranks;
-      state.market = await readMarket(collection, state.ranks);
+      if (!state.ranks) {
+        const { ranks, costumes } = await (await fetch(collection.ranks)).json();
+        state.costumes = new Set(costumes);
+        state.ranks = ranks;
+      }
+      const market = await readMarket(collection, state.ranks);
+      market.available = market.available.map(withTier);
+      state.market = market;
       renderMarket();
       renderBudget();
-      renderResults();
+      renderAll();
     } catch (error) {
       console.error(error);
       // Keep the last good read, but match it to the wallet that is in the box now.
       const { market } = state;
       const detail = market ? `Still using what was read at ${clock(market.readAt)}.` : 'Check your connection, then try again.';
       renderStatus("Couldn't reach Ink", detail);
-      if (market) renderResults();
+      if (market) renderAll();
     } finally {
       $('thinking').hidden = true;
       $('results').hidden = false;
+      $('rewards-wallet').hidden = false;
+      $('sale').hidden = !state.market;
+      $('steps').hidden = !$('results').querySelector('.swaps');
       $('refresh').disabled = false;
       loading = null;
     }
@@ -258,11 +460,84 @@ $('lookup').addEventListener('submit', async (event) => {
     $('submit').disabled = false;
     return;
   }
+  if (wallet.toLowerCase() !== state.wallet?.toLowerCase()) state.choices.clear();
   state.wallet = wallet;
-  if (state.market && Date.now() - state.market.readAt < STALE_AFTER_MS) renderResults();
+  if (state.market && Date.now() - state.market.readAt < STALE_AFTER_MS) renderAll();
   else await load();
   $('submit').disabled = false;
-  if (state.market) $('results').scrollIntoView();
+  if (state.market) $('tabs').scrollIntoView();
 });
 
+$('allow').addEventListener('change', renderPlans);
+$('clear').addEventListener('click', () => choose([]));
+$('tier').querySelector('.choices').replaceChildren(
+  ...radios('tier', TIER_FILTERS.map(([text, tier]) => [tier, text]), state.tier, (tier) => {
+    state.tier = tier;
+    renderSale();
+  }),
+);
+
+const tabs = [...$('tabs').querySelectorAll('[role="tab"]')];
+
+function showTab(selected) {
+  for (const tab of tabs) {
+    const on = tab === selected;
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+    $(tab.getAttribute('aria-controls')).hidden = !on;
+  }
+}
+
+/** #rewards in the address opens the Rewards tab. */
+const tabFromAddress = () => showTab(location.hash === '#rewards' ? $('tab-rewards') : $('tab-upgrades'));
+
+function openTab(tab) {
+  showTab(tab);
+  history.replaceState(null, '', tab === $('tab-rewards') ? '#rewards' : location.pathname + location.search);
+}
+
+tabs.forEach((tab, i) => {
+  tab.addEventListener('click', () => openTab(tab));
+  tab.addEventListener('keydown', (event) => {
+    const to = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    const next = tabs.at(to % tabs.length);
+    openTab(next);
+    next.focus();
+  });
+});
+window.addEventListener('hashchange', tabFromAddress);
+tabFromAddress();
+
+/** Counts down to the start of The Great Burn, then shows it as live. */
+function tickBurn() {
+  const left = Math.ceil((BURN_STARTS - Date.now()) / 1000);
+  const live = left <= 0;
+  $('live').hidden = !live;
+  $('tab-live').hidden = !live;
+  $('countdown').hidden = live;
+  const when = BURN_STARTS.toLocaleString([], {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  });
+  $('when').textContent = `${live ? 'Started' : 'Starts'} ${when}`;
+  if (live) return;
+  const units = [
+    [left / 86400, 'days'],
+    [(left / 3600) % 24, 'hours'],
+    [(left / 60) % 60, 'min'],
+    [left % 60, 'sec'],
+  ];
+  $('countdown').replaceChildren(
+    ...units.map(([value, unit]) => el('span', {}, String(Math.floor(value)).padStart(2, '0'), el('small', {}, unit))),
+  );
+  setTimeout(tickBurn, 1000);
+}
+
+tickBurn();
 load();

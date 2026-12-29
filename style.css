@@ -11,6 +11,10 @@
   --amber: #7d5312;
   --amber-soft: #f1e5cc;
   --bad: #a3392f;
+  --burn: #c2571a;
+  --costume: #6b4a86;
+  --live: #1f7a35;
+  --live-dot: #2aa84a;
   --mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace;
   --sans: 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
   color-scheme: light;
@@ -69,10 +73,17 @@ h1 { margin: 10px 0 6px; font: 300 4rem/1 var(--sans); letter-spacing: -0.03em; 
 .row button:disabled { opacity: 0.55; cursor: progress; }
 .bad { margin-top: 10px; color: var(--bad); }
 
-#budget { margin-top: 20px; padding-top: 20px; border-top: 1px dashed var(--line); }
-.card legend { float: left; width: 100%; }
+
+/* Upgrades and Rewards. */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; margin-top: 28px; border-bottom: 1px solid var(--line); scroll-margin-top: 12px; }
+.tabs button { padding: 14px 8px; font: 600 0.75rem/1.4 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+.tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--sage); }
+.tabs .dot-live { width: 8px; height: 8px; margin-left: 8px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.spend { margin-top: 22px; }
 .choices { clear: both; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding-top: 9px; }
-.card .choices label { position: relative; cursor: pointer; letter-spacing: 0; text-transform: none; }
+.choices label { position: relative; cursor: pointer; }
 .choices input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .choices span { display: block; height: 100%; padding: 9px 12px; font: 0.9375rem/1.4 var(--sans); color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 2px; }
 .choices small { display: block; font: 0.8125rem/1.4 var(--mono); color: var(--muted); }
@@ -119,7 +130,7 @@ h2 { margin: 44px 0 14px; color: var(--sage); }
 .role { color: var(--muted); }
 .number { font: 300 1.625rem/1.2 var(--sans); letter-spacing: -0.02em; }
 .fine { font: 0.8125rem/1.5 var(--mono); color: var(--muted); }
-.picture { flex: none; width: 84px; aspect-ratio: 1; overflow: hidden; background: #ddd4c4; border-radius: 2px; }
+.picture { display: block; flex: none; width: 84px; aspect-ratio: 1; overflow: hidden; background: #ddd4c4; border-radius: 2px; }
 .picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .stub { display: flex; flex-direction: column; align-items: start; justify-content: space-between; gap: 14px; padding: 16px; border-left: 1px dashed var(--line); }
 .stub p { display: grid; justify-items: start; gap: 6px; }
@@ -139,6 +150,79 @@ h2 { margin: 44px 0 14px; color: var(--sage); }
 .shelf { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px 12px; }
 .shelf li { display: grid; justify-items: start; min-width: 0; }
 .shelf .picture { width: 100%; margin-bottom: 7px; }
+
+.foot { display: flex; justify-content: space-between; align-items: baseline; justify-self: stretch; gap: 6px; font: 600 0.8125rem/1.4 var(--mono); }
+.t-Costume { color: var(--costume); }
+.t-Rare { color: var(--amber); }
+.t-Standard { color: var(--muted); }
+.weightline { grid-column: 1 / -1; font: 0.8125rem/1.5 var(--mono); color: var(--muted); }
+
+/* NFT cards: for sale, and your own to stake or burn. */
+.filter { margin-bottom: 16px; }
+.filter .choices { padding-top: 0; text-align: center; }
+.nfts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.nfts.three { grid-template-columns: repeat(3, 1fr); }
+.nfts > li { display: flex; flex-direction: column; min-width: 0; }
+.nft { position: relative; overflow: hidden; background: var(--card); border-radius: 4px; box-shadow: 0 0 0 1px var(--line); }
+button.nft { height: 100%; width: 100%; padding: 0; text-align: left; font: inherit; color: inherit; border: 0; cursor: pointer; }
+.nft .picture { width: 100%; border-radius: 0; }
+.nft .in { display: block; padding: 9px 10px 10px; }
+.nft .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 6px; }
+.nft .id { font-size: 1.0625rem; }
+.nft .foot { margin-top: 5px; }
+.price { display: block; margin-top: 6px; font: 0.8125rem/1.4 var(--mono); color: var(--muted); }
+.tag { position: absolute; top: 8px; left: 8px; padding: 3px 8px; font: 600 0.6875rem/1.5 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: #fff; border-radius: 2px; }
+.tag:empty { display: none; }
+.nft[data-s='1'] { box-shadow: 0 0 0 3px var(--sage); }
+.nft[data-s='1'] .tag { background: var(--sage); }
+.nft[data-s='1'] .x { color: var(--sage); }
+.nft[data-s='2'] { box-shadow: 0 0 0 3px var(--burn); }
+.nft[data-s='2'] .tag { background: var(--burn); }
+.nft[data-s='2'] .x { color: var(--burn); }
+.nft[data-s='2'] img { filter: sepia(0.5) saturate(1.5); }
+.nft:focus-visible { outline-offset: 5px; }
+
+/* The Great Burn. */
+.burn { margin-top: 22px; padding: 18px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 3px; }
+.burn .title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.burn h2 { margin: 0; }
+.burn p { color: var(--muted); font-size: 0.9375rem; }
+.burn .when { margin: 10px 0 4px; color: var(--ink); }
+.burn .links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px; }
+.countdown { display: flex; gap: 22px; margin-top: 12px; font: 300 2.25rem/1 var(--sans); font-variant-numeric: tabular-nums; }
+.countdown small { display: block; margin-top: 5px; font: 0.75rem/1.4 var(--mono); color: var(--muted); }
+.live { display: inline-flex; align-items: center; gap: 8px; font: 600 0.8125rem/1.4 var(--mono); letter-spacing: 0.14em; color: var(--live); }
+.dot-live { display: inline-block; width: 10px; height: 10px; background: var(--live-dot); border-radius: 50%; animation: pulse 1.6s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(42, 168, 74, 0.55); } 100% { box-shadow: 0 0 0 10px rgba(42, 168, 74, 0); } }
+
+/* Reward weight, plans and upgrades. */
+.total { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px -20px 0; padding: 16px 20px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.total .eyebrow { color: var(--sage); text-shadow: none; }
+.total .big { font-size: 3.25rem; font-variant-numeric: tabular-nums; }
+.tally { text-align: right; font: 0.8125rem/1.6 var(--mono); color: var(--muted); }
+.staked { color: var(--sage); }
+.burned { color: var(--burn); }
+.link { padding: 0; font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--underline); cursor: pointer; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 32px 0 14px; }
+.head h2 { margin: 0; }
+.toggle { display: flex; align-items: center; gap: 10px; font-size: 0.9375rem; cursor: pointer; }
+.toggle input { appearance: none; position: relative; width: 42px; height: 24px; margin: 0; background: #cfc4b1; border-radius: 12px; cursor: pointer; }
+.toggle input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: var(--field); border-radius: 50%; }
+.toggle input:checked { background: var(--burn); }
+.toggle input:checked::after { left: 21px; }
+.plans { display: grid; gap: 8px; }
+.plan { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; width: 100%; padding: 13px 16px; text-align: left; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
+.plan[aria-pressed='true'] { background: var(--sage-soft); border-color: var(--sage); }
+.plan strong { font-weight: 500; }
+.plan .w { grid-row: span 2; align-self: center; text-align: right; font: 300 1.75rem/1 var(--sans); font-variant-numeric: tabular-nums; }
+.nfa { margin-top: 12px; padding: 11px 14px; font-size: 0.9375rem; color: var(--amber); background: var(--amber-soft); border-radius: 3px; }
+.legend { margin-bottom: 14px; font-size: 0.9375rem; color: var(--muted); }
+.ups { display: grid; gap: 10px; }
+.up { display: grid; grid-template-columns: 72px 1fr auto; align-items: center; gap: 14px; padding: 12px 14px 12px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 3px; }
+.up .picture { width: 72px; }
+.up p { line-height: 1.4; }
+.up .gain { text-align: right; font: 300 1.5rem/1.1 var(--sans); color: var(--sage); }
+.up .gain small { display: block; font: 0.75rem/1.5 var(--mono); color: var(--muted); }
 
 .steps { counter-reset: step; }
 .steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line); }
@@ -163,6 +247,11 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   .stub { flex-direction: row; flex-wrap: wrap; align-items: center; border-left: 0; border-top: 1px dashed var(--line); }
   .stub p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .shelf { grid-template-columns: repeat(3, 1fr); }
+  .nfts, .nfts.three { grid-template-columns: 1fr 1fr; }
+  .up { grid-template-columns: 60px 1fr auto; gap: 12px; }
+  .up .picture { width: 60px; }
+  .total .big { font-size: 2.75rem; }
+  .countdown { gap: 16px; }
   .thinking { gap: 18px; }
   .thinking svg { width: 124px; }
   .thinking .big { font-size: 2.5rem; }
@@ -170,5 +259,5 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .cursor, .thinking svg * { animation: none; }
+  .cursor, .thinking svg *, .dot-live { animation: none; }
 }

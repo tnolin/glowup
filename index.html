@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glowup</title>
-<meta name="description" content="Paste a wallet address to find rarer Thinkers you could swap yours for on NFTX, and what each one costs. No wallet connection.">
+<meta name="description" content="Paste a wallet address to find rarer Thinkers on NFTX, what each one costs, and the reward weight of yours. No wallet connection.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://wsrv.nl; connect-src 'self' https://rpc-gel.inkonchain.com https://rpc-qnd.inkonchain.com https://ink-rpc.publicnode.com https://rpc-ten.inkonchain.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="greenhouse.webp" as="image" type="image/webp">
-<link rel="stylesheet" href="style.css?v=bc0ce838">
-<script type="module" src="app.js?v=fdd2706d"></script>
+<link rel="stylesheet" href="style.css?v=c968306e">
+<script type="module" src="app.js?v=e56b0fbf"></script>
 </head>
 <body>
 <header class="hero">
@@ -24,7 +24,7 @@
 <main>
   <p id="market" class="eyebrow" role="status">Reading the vault</p>
   <h1>Glowup<span class="cursor"></span></h1>
-  <p class="sub">Paste a wallet to find rarer Thinkers you could swap yours for on NFTX, and what each one costs.</p>
+  <p class="sub">Paste a wallet to find rarer Thinkers and see the reward weight of yours.</p>
 
   <div class="card">
     <form id="lookup" novalidate>
@@ -35,11 +35,12 @@
       </div>
       <p id="wallet-error" class="bad" role="alert" hidden></p>
     </form>
-    <fieldset id="budget" hidden>
-      <legend>What you'd add on top</legend>
-      <div class="choices"></div>
-    </fieldset>
     <p id="read-at" class="read-at" hidden><span></span> <button type="button" id="refresh">Refresh</button></p>
+  </div>
+
+  <div id="tabs" class="tabs" role="tablist" aria-label="View">
+    <button type="button" role="tab" id="tab-upgrades" aria-controls="panel-upgrades" aria-selected="true">Upgrades</button>
+    <button type="button" role="tab" id="tab-rewards" aria-controls="panel-rewards" aria-selected="false" tabindex="-1">Rewards<span id="tab-live" class="dot-live" hidden><span class="sr">, The Great Burn is live</span></span></button>
   </div>
 
   <div id="thinking" class="thinking" hidden>
@@ -71,24 +72,92 @@
     </div>
   </div>
 
-  <section id="results" aria-live="polite"></section>
+  <div id="panel-upgrades" role="tabpanel" aria-labelledby="tab-upgrades">
+    <fieldset id="budget" class="spend" hidden>
+      <legend>What you'd spend</legend>
+      <div class="choices"></div>
+    </fieldset>
 
-  <section id="steps" hidden>
-    <h2>How to swap on NFTX</h2>
-    <ol class="steps">
-      <li>Choose the Thinker you want above and click Open on NFTX.</li>
-      <li>Click More.</li>
-      <li>Click Swap.</li>
-      <li>Under You give, pick the Thinker you want to trade in.</li>
-      <li>Check the total and the 1% swap fee, then confirm in your wallet.</li>
-    </ol>
-    <p class="note">Anyone can take a Thinker from the vault at any time, so refresh this page before you swap.</p>
-  </section>
+    <section id="results" aria-live="polite"></section>
 
-  <p class="note about">Glowup only finds swaps. You make them yourself on NFTX, which charges a 1% swap fee. You don't connect a wallet here, and the address you paste never leaves this page. If you enter a .ink name, only the name is sent, to look it up on Ink. Ranks use the same trait formula as NFTX, with 1 as the rarest, and a rarer rank doesn't mean a higher price.</p>
+    <section id="sale" hidden>
+      <h2>For sale on NFTX</h2>
+      <fieldset id="tier" class="filter">
+        <legend class="sr">Tier</legend>
+        <div class="choices"></div>
+      </fieldset>
+      <ul id="sale-list" class="nfts three"></ul>
+      <p id="sale-empty" class="note" hidden></p>
+    </section>
+
+    <section id="steps" hidden>
+      <h2>How to swap on NFTX</h2>
+      <ol class="steps">
+        <li>Choose the Thinker you want above and click Open on NFTX.</li>
+        <li>Click More.</li>
+        <li>Click Swap.</li>
+        <li>Under You give, pick the Thinker you want to trade in.</li>
+        <li>Check the total and the 1% swap fee, then confirm in your wallet.</li>
+      </ol>
+      <p class="note">Anyone can take a Thinker from the vault at any time, so refresh this page before you swap.</p>
+    </section>
+  </div>
+
+  <div id="panel-rewards" role="tabpanel" aria-labelledby="tab-rewards" hidden>
+    <section class="burn">
+      <div class="title">
+        <h2>The Great Burn</h2>
+        <span id="live" class="live" hidden><span class="dot-live"></span>LIVE</span>
+      </div>
+      <div id="countdown" class="countdown" role="timer"></div>
+      <p id="when" class="when"></p>
+      <p>Stake or burn Thinkers for a share of the rewards, paid out over 16 weeks.</p>
+      <p class="links">
+        <a href="https://thinkers.club" target="_blank" rel="noopener">Stake or burn on thinkers.club</a>
+        <a href="https://x.com/ThinkersClub_/status/2137641076664013047" target="_blank" rel="noopener">Read the announcement on X</a>
+      </p>
+    </section>
+
+    <div id="rewards-wallet">
+      <div id="ask"></div>
+      <div id="mine" hidden>
+        <div class="total">
+          <div>
+            <p class="eyebrow">Reward weight</p>
+            <p id="sum" class="big" aria-live="polite"></p>
+          </div>
+          <div class="tally">
+            <p><b id="staked" class="staked"></b> · <b id="burned" class="burned"></b></p>
+            <p id="left-out"></p>
+            <button type="button" id="clear" class="link">Clear</button>
+          </div>
+        </div>
+
+        <div class="head">
+          <h2>Suggested plans</h2>
+          <label class="toggle"><input type="checkbox" id="allow" role="switch">Allow burns</label>
+        </div>
+        <ul id="plans" class="plans"></ul>
+        <p class="nfa">Not financial advice. These plans only compare reward weight and today's prices. A burn can't be undone, so check the rules on thinkers.club first.</p>
+
+        <h2>Your Thinkers</h2>
+        <p class="legend">Click once to <b class="staked">stake</b>, twice to <b class="burned">burn</b>, and a third time to clear.</p>
+        <ul id="grid" class="nfts"></ul>
+
+        <h2>Best upgrades</h2>
+        <ul id="ups" class="ups"></ul>
+        <p id="ups-empty" class="note" hidden>No swap in the vault adds weight to this wallet.</p>
+
+        <p class="note">Staking locks a Thinker for 16 weeks. Burning is permanent. Your share also depends on how much everyone else stakes or burns. Rare here means the top 10% by rank, and Costume means any Thinker with a Costumes trait.</p>
+      </div>
+    </div>
+  </div>
+
+  <p class="note about">Glowup doesn't make any transactions. You swap on NFTX, which charges a 1% swap fee, and you stake or burn on thinkers.club. You don't connect a wallet here, and the address you paste never leaves this page. If you enter a .ink name, only the name is sent, to look it up on Ink. Ranks use the same trait formula as NFTX, with 1 as the rarest, and a rarer rank doesn't mean a higher price.</p>
 
   <footer>
     <span>Built by <a href="https://x.com/tnolin" target="_blank" rel="noopener">@tnolin</a></span>
+    <span>Not financial advice</span>
     <span>Not affiliated with NFTX or Thinkers</span>
   </footer>
 </main>

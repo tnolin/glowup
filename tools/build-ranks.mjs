@@ -11,7 +11,7 @@ const ATTEMPTS = 8;
 const name = process.argv[2];
 const collection = COLLECTIONS[name];
 if (!collection) throw new Error(`Name a collection: ${Object.keys(COLLECTIONS).join(', ')}`);
-const { metadata, supply } = collection;
+const { metadata, supply, costumeTrait } = collection;
 
 async function readTraits(id) {
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -40,5 +40,7 @@ await Promise.all(
   }),
 );
 
-await writeFile(new URL(`../${collection.ranks}`, import.meta.url), JSON.stringify({ metadata, ranks: rankByRarity(traits) }) + '\n');
+const costumes = traits.flatMap((nft, i) => ((nft[costumeTrait] ?? 'None') === 'None' ? [] : [i + 1]));
+
+await writeFile(new URL(`../${collection.ranks}`, import.meta.url), JSON.stringify({ metadata, ranks: rankByRarity(traits), costumes }) + '\n');
 console.log(`Wrote ${collection.ranks}`);

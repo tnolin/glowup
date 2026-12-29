@@ -37,13 +37,29 @@ NFTX ranks NFTs the same way. The tests compare this project's ranks with 49 tak
 
     npm run ranks
 
-It downloads one small file per NFT from public gateways, so it takes a while.
+It downloads one small file per NFT from public gateways, so it takes a while. The same run lists the IDs that have a Costumes trait.
+
+## Tiers and reward weight
+
+A Thinker with any Costumes trait is a Costume, whatever its rank. Of the others, ranks 1 to 334 (the top 10%, rounded up, as on NFTX) are Rare and the rest are Standard. That makes 78 Costumes, 261 Rares and 2,994 Standards.
+
+A staked Standard weighs 1x, a Rare 2.5x and a Costume 5x. Burning one weighs five times as much as staking it. Your share of the rewards also depends on what everyone else stakes or burns, so the page only shows weight.
+
+## Plans
+
+"Stake everything" is always listed. With burns allowed, the page adds burning 2 Standards, burning 1 Rare and burning every Standard, each staking the rest, when the wallet can do it. The most common are burned first. The replacement cost is what the cheapest vault NFTs of the same tiers would take, at one token plus the premium each, without the swap fee. It's left out when the vault doesn't have enough of them or the token price is unknown.
+
+## Best upgrades
+
+Up to three swaps for a higher tier, starting with your lowest tier and most common NFT. Each takes the vault NFT that adds the most staked weight for its price, fee included.
 
 ## Picking the swaps
 
-An NFT you hand in counts as one token however rare it is, so giving up a rare one would be a waste. The page starts with your most common NFT and matches it with the rarest one on offer, then moves on to your next most common. NFTs that are already rarer than anything on offer are listed under "Keep these".
+An NFT you hand in counts as one token however rare it is, so giving up a rare one would be a waste. The page starts with your most common NFT and matches it with the rarest one on offer in the same tier or higher, then moves on to your next most common. NFTs with nothing rarer on offer in their tier or above are listed under "Keep these".
 
-If you set a budget, an NFT that costs extra is only suggested when its rank is at least 10% better than the best floor one.
+You can set what you'd spend: nothing, up to $400, up to $750 or any price. The total includes the 1% fee, and the dollar limits are only offered when the token price is known. An NFT that costs extra is only suggested when its rank is at least 10% better than the best floor one.
+
+A swap never lowers the tier, so a Costume is only matched with another Costume. Each swap says what happens to the reward weight.
 
 ## Dollar amounts
 
