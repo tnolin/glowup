@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findSwaps, rarestAvailable } from '../lib/upgrades.js';
+import { findSwaps, maxPremiumFor, rarestAvailable, swapTokens } from '../lib/upgrades.js';
 
 const nft = (id, rank, premium = 0) => ({ id, rank, premium });
 const pairs = ({ swaps }) => swaps.map(({ give, get }) => [give.id, get.id]);
@@ -40,4 +40,17 @@ test('nobody is told to pay for a more common NFT', () => {
 test('the shelf shows the rarest NFTs within the budget', () => {
   const available = [nft(10, 700), nft(11, 300, 0.1), nft(12, 100, 2), nft(13, 650)];
   assert.deepEqual(rarestAvailable(available, 0.1, 2).map(({ id }) => id), [11, 13]);
+});
+
+test('the price of a swap includes the 1% fee', () => {
+  assert.equal(swapTokens(0), 0.01);
+  assert.equal(swapTokens(1).toFixed(2), '1.02');
+});
+
+test('a dollar budget covers the premium and the fee', () => {
+  assert.equal(maxPremiumFor(0, 100), 0);
+  assert.equal(maxPremiumFor(Infinity, null), Infinity);
+  const premium = maxPremiumFor(400, 100);
+  assert.equal((swapTokens(premium) * 100).toFixed(2), '400.00');
+  assert.equal(maxPremiumFor(1, 1000), 0);
 });
