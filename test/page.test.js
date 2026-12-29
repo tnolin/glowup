@@ -13,3 +13,10 @@ for (const name of ['style.css', 'app.js']) {
     assert.ok((await read('index.html')).includes(`"${name}?v=${version}"`), `${name} changed. In index.html, link to ${name}?v=${version}`);
   });
 }
+
+test('Share can be clicked before anything is chosen, so it can say what to do', async () => {
+  const [button] = (await read('index.html')).match(/<button[^>]*id="share"[^>]*>/);
+  assert.doesNotMatch(button, /disabled/);
+  assert.match(button, /class="send"/);
+  assert.match(await read('index.html'), /id="pick-first"[^>]*role="alert"[^>]*hidden/);
+});

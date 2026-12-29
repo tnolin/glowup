@@ -279,6 +279,12 @@ function paintNft(button, nft) {
   button.querySelector('.x').textContent = times(weight);
 }
 
+/** Swaps the left-out count for a prompt to choose something. */
+function askToPick(on) {
+  $('pick-first').hidden = !on;
+  $('counts').hidden = on;
+}
+
 /** Updates the total, the tally and which plan matches the choices. */
 function renderTotal() {
   const { owned, choices } = state;
@@ -287,7 +293,7 @@ function renderTotal() {
   $('staked').textContent = `${count(chosen(STAKE))} staked`;
   $('burned').textContent = `${count(chosen(BURN))} burned`;
   $('left-out').textContent = `${count(chosen(OUT))} left out`;
-  $('share').disabled = choices.size === 0;
+  askToPick(false);
   for (const { plan, button } of state.plans) {
     const matches = owned.every(({ id }) => (choices.get(id) ?? OUT) === plan.choices.get(id));
     button.setAttribute('aria-pressed', String(matches));
@@ -542,6 +548,7 @@ function saveImage(file) {
 }
 
 $('share').addEventListener('click', () => {
+  if (state.choices.size === 0) return askToPick(true);
   shareMode = 'all';
   $('share-modes').replaceChildren(
     ...radios('share-mode', SHARE_MODES, shareMode, (mode) => {
