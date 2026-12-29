@@ -195,6 +195,15 @@ button.nft { height: 100%; width: 100%; padding: 0; text-align: left; font: inhe
 .dot-live { display: inline-block; width: 10px; height: 10px; background: var(--live-dot); border-radius: 50%; animation: pulse 1.6s ease-out infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(42, 168, 74, 0.55); } 100% { box-shadow: 0 0 0 10px rgba(42, 168, 74, 0); } }
 
+/* The share dialog. */
+.share { width: min(680px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 16px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 3px; }
+.share::backdrop { background: rgba(31, 29, 24, 0.55); }
+.share canvas { display: block; width: 100%; height: auto; background: var(--paper); border: 1px solid var(--line); }
+.share .choices { grid-template-columns: repeat(3, 1fr); padding-top: 12px; }
+.share .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+.send { padding: 12px 24px; font: 600 0.75rem/1 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--card); background: var(--ink); border: 0; border-radius: 2px; cursor: pointer; }
+.send:disabled { opacity: 0.55; cursor: progress; }
+
 /* Reward weight, plans and upgrades. */
 .total { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px -20px 0; padding: 16px 20px; background: var(--paper); border-bottom: 1px solid var(--line); }
 .total .eyebrow { color: var(--sage); text-shadow: none; }
@@ -203,6 +212,8 @@ button.nft { height: 100%; width: 100%; padding: 0; text-align: left; font: inhe
 .staked { color: var(--sage); }
 .burned { color: var(--burn); }
 .link { padding: 0; font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--underline); cursor: pointer; }
+.link:disabled { color: var(--muted); border-bottom-color: transparent; cursor: default; }
+.tally .link + .link { margin-left: 12px; }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 32px 0 14px; }
 .head h2 { margin: 0; }
 .toggle { display: flex; align-items: center; gap: 10px; font-size: 0.9375rem; cursor: pointer; }
@@ -252,6 +263,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   .up .picture { width: 60px; }
   .total .big { font-size: 2.75rem; }
   .countdown { gap: 16px; }
+  .share .choices { grid-template-columns: 1fr; }
   .thinking { gap: 18px; }
   .thinking svg { width: 124px; }
   .thinking .big { font-size: 2.5rem; }
