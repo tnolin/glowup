@@ -523,6 +523,8 @@ async function drawShare() {
     greenhouse,
     ...image.tiles.map((tile) => (tile.image ? loadPicture(tile.image) : null)),
   ]);
+  // Try the background again next time if it didn't load.
+  if (!background) greenhouse = null;
   if (turn !== drawing) return;
   drawImage(ctx, image, art, background);
   canvas.toBlob((blob) => {

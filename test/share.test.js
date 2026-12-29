@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COLLECTIONS } from '../lib/collections.js';
 import { BURN, STAKE } from '../lib/rewards.js';
-import { BURN_STARTS, shareImage, tileLayout } from '../lib/share.js';
+import { BURN_STARTS, drawImage, shareImage, tileLayout } from '../lib/share.js';
 
 const collection = COLLECTIONS.thinkers;
 const before = new Date('2026-12-29T12:00:00Z');
@@ -86,4 +86,14 @@ test('tiles stay inside the grid area, and few of them grow', () => {
   assert.ok(tileLayout(1).scale > 2 && tileLayout(3).scale > 1.3);
   assert.equal(tileLayout(8).scale, 1);
   assert.deepEqual(tileLayout(8).places[0], [588, 162]);
+});
+
+test('draws on a browser without rounded rectangles', () => {
+  // A canvas that accepts everything and has no roundRect, like Safari before 16.
+  const ctx = new Proxy({ roundRect: undefined }, {
+    get: (target, name) =>
+      name in target ? target[name] : () => ({ width: 100, addColorStop: () => {} }),
+  });
+  const image = make(owned, { choices });
+  drawImage(ctx, image, image.tiles.map(() => ({})), null);
 });
