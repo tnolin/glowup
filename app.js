@@ -1,14 +1,14 @@
 import { COLLECTIONS } from './lib/collections.js';
 import { findAddress, isName } from './lib/names.js';
 import { ownedBy, readMarket } from './lib/nftx.js';
-import { BURN, OUT, STAKE, bestUpgrades, plans, replacementTokens, tierOf, totalWeight, weightOf } from './lib/rewards.js';
-import { findSwaps, maxPremiumFor, rarestAvailable, swapTokens } from './lib/upgrades.js';
+import { itemLink, notOwned, readListings } from './lib/opensea.js';
+import { BURN, OUT, STAKE, plans, replacementTokens, tierOf, totalWeight, upgradeRows, weightOf } from './lib/rewards.js';
+import { findSwaps, forSale, maxPremiumFor, swapTokens } from './lib/upgrades.js';
 
 const collection = COLLECTIONS.thinkers;
 /** What someone would spend on a swap, in dollars. */
 const BUDGETS = [0, 400, 750, Infinity];
 const TIER_FILTERS = [['All', null], ['Costumes', 'Costume'], ['Rares', 'Rare'], ['Standard', 'Standard']];
-const FOR_SALE = 12;
 const STALE_AFTER_MS = 60_000;
 const BURN_STARTS = new Date('2027-01-01T15:00:00Z');
 /** How each choice reads on an NFT, in the order a click moves through them. */
@@ -27,6 +27,8 @@ const state = {
   market: null,
   wallet: null,
   owned: [],
+  /** OpenSea listings the wallet doesn't own, or null if they couldn't be read. */
+  listings: null,
   budget: 0,
   tier: null,
   /** What happens to each owned ID: STAKE or BURN. Any ID not here is left out. */
@@ -46,12 +48,11 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+const money = (amount) => (amount < 10 ? `$${amount.toFixed(2)}` : `$${count(Math.round(amount))}`);
+
 function dollars(tokens) {
   const rate = state.market.tokenInDollars;
-  if (rate === null) return null;
-  const amount = tokens * rate;
-  if (amount < 10) return `about $${amount.toFixed(2)}`;
-  return `about $${count(Math.round(amount))}`;
+  return rate === null ? null : `about ${money(tokens * rate)}`;
 }
 
 const premiumTokens = (premium) => premium.toFixed(premium < 0.01 ? 3 : 2);
@@ -101,6 +102,8 @@ const tierLine = (tier, weight = weightOf(tier, STAKE)) =>
 
 const nftxLink = (id, text, props = {}) =>
   el('a', { href: `${collection.page}/${id}`, target: '_blank', rel: 'noopener', ...props }, text);
+
+const openSeaLink = (id, text) => el('a', { href: itemLink(collection, id), target: '_blank', rel: 'noopener' }, text);
 
 function side(role, nft) {
   const details = el(
@@ -179,7 +182,7 @@ function renderBudget() {
   const label = (budget) => {
     if (budget === 0) return [budget, 'Nothing', '1% fee only'];
     if (budget === Infinity) return [budget, 'Any price', 'Show all'];
-    return [budget, `Up to $${count(budget)}`, 'with the fee'];
+    return [budget, `Up to $${count(budget)}`, state.market.listings ? 'NFTX or OpenSea' : 'with the fee'];
   };
   $('budget').querySelector('.choices').replaceChildren(
     ...radios('budget', offered.map(label), state.budget, (budget) => {
@@ -192,10 +195,16 @@ function renderBudget() {
 
 const maxPremium = () => maxPremiumFor(state.budget, state.market.tokenInDollars);
 
-/** A vault NFT with what it takes to get it: one of yours, plus this much. */
-function saleCard(nft) {
+/** What it takes to get a vault NFT (one of yours, plus this much), or what OpenSea asks for one. */
+function salePrice(nft) {
+  if (nft.source === 'OpenSea') return `${money(nft.dollars)} on OpenSea`;
   const total = dollars(swapTokens(nft.premium));
   const price = total ? `${total} + yours` : `+${premiumTokens(nft.premium)} ${collection.token}, fee and yours`;
+  return `${price[0].toUpperCase()}${price.slice(1)}, NFTX`;
+}
+
+function saleCard(nft) {
+  const link = nft.source === 'OpenSea' ? openSeaLink : nftxLink;
   return el(
     'li',
     { class: 'nft' },
@@ -203,20 +212,22 @@ function saleCard(nft) {
     el(
       'span',
       { class: 'in' },
-      el('span', { class: 'top' }, nftxLink(nft.id, `#${nft.id}`), fine(`Rank ${count(nft.rank)}`)),
+      el('span', { class: 'top' }, link(nft.id, `#${nft.id}`), fine(`Rank ${count(nft.rank)}`)),
       tierLine(nft.tier),
-      el('span', { class: 'price' }, price[0].toUpperCase() + price.slice(1)),
+      el('span', { class: 'price' }, salePrice(nft)),
     ),
   );
 }
 
 function renderSale() {
-  const wanted = state.market.available.filter((nft) => !state.tier || nft.tier === state.tier);
-  const shown = rarestAvailable(wanted, maxPremium(), FOR_SALE);
+  const { market, listings, budget, tier } = state;
+  const { available, tokenInDollars } = market;
+  const shown = forSale({ available, listings, budget, tokenInDollars, tier });
   $('sale-list').replaceChildren(...shown.map(saleCard));
   $('sale-empty').hidden = shown.length > 0;
   $('sale-empty').textContent =
-    state.budget === Infinity ? 'Nothing for sale right now.' : 'Nothing at this price right now. A bigger budget finds some.';
+    budget === Infinity ? 'Nothing for sale right now.' : 'Nothing at this price right now. A bigger budget finds some.';
+  $('sale-failed').hidden = market.listings !== null;
 }
 
 const noneHeld = () =>
@@ -333,9 +344,13 @@ function renderPlans() {
   renderTotal();
 }
 
+/** A row with a `give` is a swap on NFTX, and one without is a buy on OpenSea. */
 function upgradeRow({ give, get, gain }) {
-  const total = dollars(swapTokens(get.premium));
-  const price = total ? `${total} with the fee` : `+${premiumTokens(get.premium)} ${collection.token} plus the fee`;
+  let price = `OpenSea, ${money(get.dollars)}`;
+  if (give) {
+    const total = dollars(swapTokens(get.premium));
+    price = `NFTX, ${total ? `${total} with the fee` : `+${premiumTokens(get.premium)} ${collection.token} plus the fee`}`;
+  }
   return el(
     'li',
     { class: 'up' },
@@ -343,12 +358,12 @@ function upgradeRow({ give, get, gain }) {
     el(
       'p',
       {},
-      `Swap #${give.id} for `,
-      nftxLink(get.id, `#${get.id}`),
+      give ? `Swap #${give.id} for ` : 'Buy ',
+      (give ? nftxLink : openSeaLink)(get.id, `#${get.id}`),
       ' ',
       el('span', { class: `t-${get.tier}` }, get.tier),
       el('br'),
-      fine(`NFTX, ${price}`),
+      fine(price),
     ),
     el('p', { class: 'gain' }, `+${times(gain)}`, el('small', {}, 'if staked')),
   );
@@ -365,7 +380,7 @@ function renderRewards() {
 
   $('grid').replaceChildren(...owned.map(nftButton));
   renderPlans();
-  const upgrades = bestUpgrades(owned, market.available);
+  const upgrades = upgradeRows(owned, market.available, state.listings);
   $('ups').replaceChildren(...upgrades.map(upgradeRow));
   $('ups-empty').hidden = upgrades.length > 0;
 }
@@ -374,6 +389,7 @@ function renderRewards() {
 function setOwned() {
   const { market, wallet, ranks } = state;
   state.owned = wallet ? ownedBy(market, ranks, wallet).map(withTier).sort((a, b) => a.rank - b.rank) : [];
+  state.listings = notOwned(market.listings, state.owned);
   const held = new Set(state.owned.map(({ id }) => id));
   for (const id of state.choices.keys()) if (!held.has(id)) state.choices.delete(id);
 }
@@ -398,8 +414,9 @@ function load() {
         state.costumes = new Set(costumes);
         state.ranks = ranks;
       }
-      const market = await readMarket(collection, state.ranks);
+      const [market, listings] = await Promise.all([readMarket(collection, state.ranks), readListings(state.ranks)]);
       market.available = market.available.map(withTier);
+      market.listings = listings?.map(withTier) ?? null;
       state.market = market;
       renderMarket();
       renderBudget();

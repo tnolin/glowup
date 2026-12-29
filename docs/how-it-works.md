@@ -1,6 +1,6 @@
 # How it works
 
-Every number on the page comes from public data on Ink, except the ranks. Those are in a file you can rebuild yourself.
+Every number on the page comes from public data on Ink, except the ranks and the OpenSea listings. The ranks are in a file you can rebuild yourself.
 
 ## Finding your NFTs
 
@@ -29,6 +29,22 @@ Expired listings slowly drop to 1.00, which is why you'll see odd prices like 1.
 
 NFTX's website charges 1% of what the NFT you get is worth, paid in ETH on top of the price. That's 0.01 tokens for a floor NFT, or 0.011 for one listed at 1.10. You pay gas as well, which on Ink is usually well under a cent.
 
+## OpenSea listings
+
+The page asks one function, [`vercel/api/listings.mjs`](../vercel/api/listings.mjs), for the Thinkers listed on OpenSea. The function reads the listings and the price of ETH from the OpenSea API. It keeps listings priced in ETH or WETH, takes the cheapest for each Thinker and converts it to dollars. It reads up to 5 pages of 200 listings. The answer is cached, so listings can be up to a few minutes old.
+
+Listings for Thinkers your wallet already owns are left out. If the listings can't be loaded, the page shows what's on NFTX and says so.
+
+To run the function with your own key:
+
+1. Create a Vercel project from this repository with `vercel` as its root directory.
+2. Set `OPENSEA_API_KEY` in the project's environment variables to your OpenSea API key.
+3. Put your function's address in [`lib/opensea.js`](../lib/opensea.js) and its origin in `connect-src` in [`index.html`](../index.html), then update the `app.js` version in `index.html` if `npm test` asks for it.
+
+## For sale
+
+Thinkers from NFTX and OpenSea are listed cheapest first. An NFTX price is the premium and the swap fee, on top of one of your Thinkers. A tier shows up to 12, and "All" shows up to 4 of each tier. If the token price is unknown, the NFTX ones are sorted by premium and listed after OpenSea's.
+
 ## Ranks
 
 Each trait scores the size of the collection divided by the number of NFTs that share it, and a trait set to "None" scores nothing. The highest total is rank 1, and ties go to the lower ID.
@@ -51,19 +67,19 @@ A staked Standard weighs 1x, a Rare 2.5x and a Costume 5x. Burning one weighs fi
 
 ## Best upgrades
 
-Up to three swaps for a higher tier, starting with your lowest tier and most common NFT. Each takes the vault NFT that adds the most staked weight for its price, fee included.
+Up to three rows. The first two are the cheapest Costume and the cheapest Rare on OpenSea. Buying keeps every Thinker you have, so it adds the full staked weight of the one you buy. The other rows are swaps for a higher tier, starting with your lowest tier and most common NFT. Each takes the vault NFT that adds the most staked weight for its price, fee included. A swap also fills a row when there's no Costume or Rare to buy.
 
 ## Picking the swaps
 
 An NFT you hand in counts as one token however rare it is, so giving up a rare one would be a waste. The page starts with your most common NFT and matches it with the rarest one on offer in the same tier or higher, then moves on to your next most common. NFTs with nothing rarer on offer in their tier or above are listed under "Keep these".
 
-You can set what you'd spend: nothing, up to $400, up to $750 or any price. The total includes the 1% fee, and the dollar limits are only offered when the token price is known. An NFT that costs extra is only suggested when its rank is at least 10% better than the best floor one.
+You can set what you'd spend: nothing, up to $400, up to $750 or any price. It covers the swaps and the list of Thinkers for sale, and "nothing" shows NFTX only. An NFTX total includes the 1% fee, and the dollar limits are only offered when the token price is known. An NFT that costs extra is only suggested when its rank is at least 10% better than the best floor one.
 
 A swap never lowers the tier, so a Costume is only matched with another Costume. Each swap says what happens to the reward weight.
 
 ## Dollar amounts
 
-The token price comes from two Uniswap v4 pools on Ink. For Thinkers, those are THINK against wQQQx and wQQQx against USDG. The dollar amount on each swap includes the 1% fee, but not gas, pool fees or the effect of your own trade on the price.
+The token price comes from two Uniswap v4 pools on Ink. For Thinkers, those are THINK against wQQQx and wQQQx against USDG. The dollar amount on each swap includes the 1% fee, but not gas, pool fees or the effect of your own trade on the price. OpenSea amounts are the listing price at OpenSea's price for ETH, without gas.
 
 ## What the page connects to
 
@@ -71,5 +87,6 @@ The token price comes from two Uniswap v4 pools on Ink. For Thinkers, those are 
 | --- | --- |
 | The Ink endpoints in [`lib/chain.js`](../lib/chain.js) | Reading the chain |
 | `wsrv.nl` | Small versions of the pictures |
+| `glowup-opensea.vercel.app` | OpenSea listings |
 
-A content security policy in [`index.html`](../index.html) blocks everything else. None of these receive the address you paste. If you enter a name, an Ink endpoint sees the name. `wsrv.nl` can see which pictures your browser loads, and that includes your own NFTs.
+A content security policy in [`index.html`](../index.html) blocks everything else. None of these receive the address you paste. If you enter a name, an Ink endpoint sees the name. `wsrv.nl` can see which pictures your browser loads, and that includes your own NFTs. The listings request is the same for everyone and carries no wallet.

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { COLLECTIONS } from '../lib/collections.js';
-import { BURN, OUT, STAKE, bestUpgrades, plans, replacementTokens, tierOf, totalWeight, weightOf } from '../lib/rewards.js';
+import { notOwned } from '../lib/opensea.js';
+import { BURN, OUT, STAKE, bestUpgrades, plans, replacementTokens, tierOf, totalWeight, upgradeRows, weightOf } from '../lib/rewards.js';
 
 const collection = COLLECTIONS.thinkers;
 const { ranks, costumes } = JSON.parse(await readFile(new URL(`../${collection.ranks}`, import.meta.url), 'utf8'));
@@ -85,4 +86,39 @@ test('no more than three upgrades are listed', () => {
   const owned = [1, 2, 3, 4].map((id) => nft(id, 'Standard'));
   const available = [10, 11, 12, 13].map((id) => nft(id, 'Rare'));
   assert.equal(bestUpgrades(owned, available).length, 3);
+});
+
+// Hand-made listings and vault offers (synthetic).
+const listed = (id, tierName, dollars) => ({ id, rank: id, tier: tierName, dollars });
+const holder = [nft(1, 'Standard', 2000), nft(2, 'Standard', 3000), nft(3, 'Standard', 2500)];
+const inVault = [nft(10, 'Rare', 200), nft(11, 'Rare', 201), nft(12, 'Rare', 202)];
+const rows = (list) => list.map(({ give, get, gain }) => [give?.id ?? 'buy', get.id, gain]);
+
+test('the cheapest Costume and Rare on OpenSea come first, then one swap (synthetic)', () => {
+  const listings = [listed(20, 'Rare', 90), listed(21, 'Costume', 900), listed(22, 'Costume', 800), listed(23, 'Rare', 50), listed(24, 'Standard', 1)];
+  assert.deepEqual(rows(upgradeRows(holder, inVault, listings)), [['buy', 22, 5], ['buy', 23, 2.5], [2, 10, 1.5]]);
+});
+
+test('with no Costume listed, its row goes to another swap (synthetic)', () => {
+  const listings = [listed(23, 'Rare', 50)];
+  assert.deepEqual(rows(upgradeRows(holder, inVault, listings)), [['buy', 23, 2.5], [2, 10, 1.5], [3, 11, 1.5]]);
+});
+
+test('with no Rare listed, its row goes to another swap (synthetic)', () => {
+  const listings = [listed(22, 'Costume', 800)];
+  assert.deepEqual(rows(upgradeRows(holder, inVault, listings)), [['buy', 22, 5], [2, 10, 1.5], [3, 11, 1.5]]);
+});
+
+test('with OpenSea unavailable every row is a swap (synthetic)', () => {
+  assert.deepEqual(upgradeRows(holder, inVault, null), bestUpgrades(holder, inVault));
+  assert.equal(upgradeRows(holder, inVault, null).length, 3);
+});
+
+test('buying is offered even when no swap adds weight (synthetic)', () => {
+  assert.deepEqual(rows(upgradeRows([nft(1, 'Costume')], [], [listed(23, 'Rare', 50)])), [['buy', 23, 2.5]]);
+});
+
+test('a listing the wallet owns is not offered to it (synthetic)', () => {
+  const listings = [listed(1, 'Rare', 1), listed(23, 'Rare', 50)];
+  assert.deepEqual(rows(upgradeRows(holder, [], notOwned(listings, holder))), [['buy', 23, 2.5]]);
 });
