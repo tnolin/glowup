@@ -12,6 +12,10 @@ Paste a wallet address or an [Ink Name Service](https://inknameservice.xyz) name
 
 NFTX keeps a vault of Thinkers on Ink and lets you trade one of yours for one of theirs. Many of them only cost a 1% swap fee and gas, while others have a price on top. Glowup reads what's in the vault and matches your most common Thinkers with the rarest ones on offer.
 
+You never connect a wallet. The page has no way to ask for a signature or send a transaction, so the swap itself happens on NFTX. Your address stays in your browser too, because the page reads the whole collection and picks out yours there. If you enter a .ink name, the page sends only the name to an Ink endpoint to look it up.
+
+[How it works](docs/how-it-works.md) covers the details, including where each number comes from.
+
 ## Tiers and reward weight
 
 | Tier | Which Thinkers | Staked | Burned |
@@ -21,10 +25,6 @@ NFTX keeps a vault of Thinkers on Ink and lets you trade one of yours for one of
 | Standard | All others | 1x | 5x |
 
 The Upgrades tab has the swaps, what you'd spend, and a list of Thinkers for sale that you can filter by tier. The Rewards tab counts down to The Great Burn, adds up your reward weight as you choose what to stake or burn, suggests a few plans and lists swaps that add weight. Link to it with `#rewards`.
-
-You never connect a wallet. The page has no way to ask for a signature or send a transaction, so the swap itself happens on NFTX. Your address stays in your browser too, because the page reads the whole collection and picks out yours there. If you enter a .ink name, the page sends only the name to an Ink endpoint to look it up.
-
-[How it works](docs/how-it-works.md) covers the details, including where each number comes from.
 
 ## Before you swap
 

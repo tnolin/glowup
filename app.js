@@ -239,7 +239,7 @@ function walletResults() {
     const anyAtAll = findSwaps({ owned, available, maxPremium: Infinity }).swaps.length > 0;
     const reason = anyAtAll
       ? "There's nothing rarer at this price, but a bigger budget finds some."
-      : 'Everything in this wallet is already rarer than what the vault offers.';
+      : 'The vault has nothing rarer than these in the same tier or higher.';
     parts.push(verdict('No upgrades', reason));
   }
   if (keep.length) parts.push(el('h2', {}, swaps.length ? 'Keep these' : 'In this wallet'), shelf(keep));

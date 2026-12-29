@@ -55,11 +55,11 @@ Up to three swaps for a higher tier, starting with your lowest tier and most com
 
 ## Picking the swaps
 
-An NFT you hand in counts as one token however rare it is, so giving up a rare one would be a waste. The page starts with your most common NFT and matches it with the rarest one on offer, then moves on to your next most common. NFTs that are already rarer than anything on offer are listed under "Keep these".
+An NFT you hand in counts as one token however rare it is, so giving up a rare one would be a waste. The page starts with your most common NFT and matches it with the rarest one on offer in the same tier or higher, then moves on to your next most common. NFTs with nothing rarer on offer in their tier or above are listed under "Keep these".
 
 You can set what you'd spend: nothing, up to $400, up to $750 or any price. The total includes the 1% fee, and the dollar limits are only offered when the token price is known. An NFT that costs extra is only suggested when its rank is at least 10% better than the best floor one.
 
-The swaps are matched by rank, so one can lower the tier, such as giving a Costume for a rarer rank. Each swap says what happens to the reward weight.
+A swap never lowers the tier, so a Costume is only matched with another Costume. Each swap says what happens to the reward weight.
 
 ## Dollar amounts
 
