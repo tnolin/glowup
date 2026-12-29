@@ -4,13 +4,23 @@
 
 [![Test](https://github.com/tnolin/glowup/actions/workflows/test.yml/badge.svg)](https://github.com/tnolin/glowup/actions/workflows/test.yml)
 
-Paste a wallet address or an [Ink Name Service](https://inknameservice.xyz) name, and Glowup finds rarer [Thinkers](https://nftx.io/ink/collections/thinkers) you could swap yours for on NFTX, along with what each swap would cost.
+Paste a wallet address or an [Ink Name Service](https://inknameservice.xyz) name, and Glowup finds rarer [Thinkers](https://nftx.io/ink/collections/thinkers) you could swap yours for on NFTX, along with what each swap would cost. It also shows the reward weight of yours for The Great Burn.
 
 **[Open Glowup](https://tnolin.github.io/glowup/)**
 
 ## How it works
 
 NFTX keeps a vault of Thinkers on Ink and lets you trade one of yours for one of theirs. Many of them only cost a 1% swap fee and gas, while others have a price on top. Glowup reads what's in the vault and matches your most common Thinkers with the rarest ones on offer.
+
+## Tiers and reward weight
+
+| Tier | Which Thinkers | Staked | Burned |
+| --- | --- | --- | --- |
+| Costume | Any with a Costumes trait | 5x | 25x |
+| Rare | The top 10% by rank | 2.5x | 12.5x |
+| Standard | All others | 1x | 5x |
+
+The Upgrades tab has the swaps, what you'd spend, and a list of Thinkers for sale that you can filter by tier. The Rewards tab counts down to The Great Burn, adds up your reward weight as you choose what to stake or burn, suggests a few plans and lists swaps that add weight. Link to it with `#rewards`.
 
 You never connect a wallet. The page has no way to ask for a signature or send a transaction, so the swap itself happens on NFTX. Your address stays in your browser too, because the page reads the whole collection and picks out yours there. If you enter a .ink name, the page sends only the name to an Ink endpoint to look it up.
 
@@ -20,6 +30,7 @@ You never connect a wallet. The page has no way to ask for a signature or send a
 
 - Someone else can take a Thinker from the vault at any time, so refresh the page first.
 - A rarer rank doesn't mean a higher price.
+- A burn can't be undone. Check the rules on [thinkers.club](https://thinkers.club) before you stake or burn. Nothing on the page is financial advice.
 - The dollar amounts are estimates, and NFTX shows you the final cost.
 
 ## Run it yourself

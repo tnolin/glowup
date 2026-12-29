@@ -11,6 +11,8 @@ A collection will work if it trades in an NFTX v4 vault on Ink, has public metad
    | `nft` | Address of the NFT contract |
    | `supply` | Number of NFTs |
    | `ranks` | Where to save the rank file, such as `data/thinkers.json` |
+   | `costumeTrait` | Trait that makes an NFT a Costume when its value isn't "None" |
+   | `rarePercent` | Share of the supply, by rank, that counts as Rare |
    | `metadata` | IPFS folder with the metadata |
    | `page` | The collection's page on NFTX |
    | `images` | IPFS folder with the pictures |
@@ -22,4 +24,4 @@ A collection will work if it trades in an NFTX v4 vault on Ink, has public metad
 3. Add the storage slot of each new pool to `PRICE_SLOTS` in [`lib/nftx.js`](../lib/nftx.js). If one is wrong, the tests print the right value.
 4. Compare at least 20 ranks with the ones on NFTX and add them to the tests.
 
-The page only shows one collection today. A second one also needs a picker in [`app.js`](../app.js) and its own wording in [`index.html`](../index.html).
+The page only shows one collection today. A second one also needs a picker in [`app.js`](../app.js) and its own wording in [`index.html`](../index.html). The reward weights in [`lib/rewards.js`](../lib/rewards.js) and the Rewards tab are about Thinkers.
