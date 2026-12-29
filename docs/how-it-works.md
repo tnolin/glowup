@@ -65,6 +65,18 @@ A staked Standard weighs 1x, a Rare 2.5x and a Costume 5x. Burning one weighs fi
 
 "Stake everything" is always listed. With burns allowed, the page adds burning 2 Standards, burning 1 Rare and burning every Standard, each staking the rest, when the wallet can do it. The most common are burned first. The replacement cost is what the cheapest vault NFTs of the same tiers would take, at one token plus the premium each, without the swap fee. It's left out when the vault doesn't have enough of them or the token price is unknown.
 
+## The shared image
+
+Your browser draws the image, so it isn't uploaded anywhere to make it. It shows only the Thinkers you chose to stake or burn. With more than 8, it shows the 8 with the most weight, rarest first on a tie, and counts the rest.
+
+| Choice | What shows on each Thinker |
+| --- | --- |
+| Show all | Art, number and weight |
+| Hide numbers | Art, tier and weight |
+| Hide Thinkers | A silhouette, tier and weight |
+
+Every choice keeps your total, how many you'd stake and how many you'd burn. The art can still be matched to your Thinkers, so hide them if that matters. Your address and name are never on the image. A picture that fails or takes over 8 seconds is drawn as a silhouette.
+
 ## Best upgrades
 
 Up to three rows. The first two are the cheapest Costume and the cheapest Rare on OpenSea. Buying keeps every Thinker you have, so it adds the full staked weight of the one you buy. The other rows are swaps for a higher tier, starting with your lowest tier and most common NFT. Each takes the vault NFT that adds the most staked weight for its price, fee included. A swap also fills a row when there's no Costume or Rare to buy.

@@ -3,6 +3,7 @@ import { findAddress, isName } from './lib/names.js';
 import { ownedBy, readMarket } from './lib/nftx.js';
 import { itemLink, notOwned, readListings } from './lib/opensea.js';
 import { BURN, OUT, STAKE, plans, replacementTokens, tierOf, totalWeight, upgradeRows, weightOf } from './lib/rewards.js';
+import { BURN_STARTS, artUrl, drawImage, loadPicture, shareImage } from './lib/share.js';
 import { findSwaps, forSale, maxPremiumFor, swapTokens } from './lib/upgrades.js';
 
 const collection = COLLECTIONS.thinkers;
@@ -10,7 +11,12 @@ const collection = COLLECTIONS.thinkers;
 const BUDGETS = [0, 400, 750, Infinity];
 const TIER_FILTERS = [['All', null], ['Costumes', 'Costume'], ['Rares', 'Rare'], ['Standard', 'Standard']];
 const STALE_AFTER_MS = 60_000;
-const BURN_STARTS = new Date('2027-01-01T15:00:00Z');
+const SHARE_FILE = 'glowup-reward-weight.png';
+const SHARE_MODES = [
+  ['all', 'Show all'],
+  ['numbers', 'Hide numbers', 'The art can still be matched to your Thinkers.'],
+  ['thinkers', 'Hide Thinkers', 'Your total, tiers and choices still show.'],
+];
 /** How each choice reads on an NFT, in the order a click moves through them. */
 const CHOICES = [
   { tag: '', state: 'not used' },
@@ -68,9 +74,8 @@ function cost(premium) {
 }
 
 function picture(id) {
-  const source = `img.nftx.io/v1/api.nftx.io/v1/media/ipfs/${collection.images}/${id}.png`;
   const image = el('img', {
-    src: `https://wsrv.nl/?url=${source}&w=240&h=240&output=webp&q=78`,
+    src: artUrl(collection, id, 240),
     alt: '',
     width: 120,
     height: 120,
@@ -282,6 +287,7 @@ function renderTotal() {
   $('staked').textContent = `${count(chosen(STAKE))} staked`;
   $('burned').textContent = `${count(chosen(BURN))} burned`;
   $('left-out').textContent = `${count(chosen(OUT))} left out`;
+  $('share').disabled = choices.size === 0;
   for (const { plan, button } of state.plans) {
     const matches = owned.every(({ id }) => (choices.get(id) ?? OUT) === plan.choices.get(id));
     button.setAttribute('aria-pressed', String(matches));
@@ -494,6 +500,72 @@ $('tier').querySelector('.choices').replaceChildren(
   }),
 );
 
+/** The greenhouse behind the shared image, loaded the first time it's needed. */
+let greenhouse = null;
+/** Counts drawings, so a slow one can tell that a newer one has started. */
+let drawing = 0;
+let shareMode = 'all';
+let shareFile = null;
+
+/** Draws the preview and makes its PNG ahead of the click, so the share menu can open at once. */
+async function drawShare() {
+  const turn = ++drawing;
+  const canvas = $('share-preview');
+  const ctx = canvas.getContext('2d');
+  const { owned, choices } = state;
+  const image = shareImage({ owned, choices, mode: shareMode, now: new Date(), collection });
+  shareFile = null;
+  $('share-send').disabled = true;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  greenhouse ??= loadPicture('greenhouse.webp');
+  const [background, ...art] = await Promise.all([
+    greenhouse,
+    ...image.tiles.map((tile) => (tile.image ? loadPicture(tile.image) : null)),
+  ]);
+  // Try the background again next time if it didn't load.
+  if (!background) greenhouse = null;
+  if (turn !== drawing) return;
+  drawImage(ctx, image, art, background);
+  canvas.toBlob((blob) => {
+    if (turn !== drawing || !blob) return;
+    shareFile = new File([blob], SHARE_FILE, { type: 'image/png' });
+    $('share-send').textContent = navigator.canShare?.({ files: [shareFile] }) ? 'Share' : 'Save image';
+    $('share-send').disabled = false;
+  }, 'image/png');
+}
+
+function saveImage(file) {
+  const url = URL.createObjectURL(file);
+  el('a', { href: url, download: file.name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+$('share').addEventListener('click', () => {
+  shareMode = 'all';
+  $('share-modes').replaceChildren(
+    ...radios('share-mode', SHARE_MODES, shareMode, (mode) => {
+      shareMode = mode;
+      drawShare();
+    }),
+  );
+  $('share-dialog').showModal();
+  drawShare();
+});
+
+$('share-send').addEventListener('click', async () => {
+  const data = { files: [shareFile] };
+  if (!navigator.canShare?.(data)) return saveImage(shareFile);
+  try {
+    await navigator.share(data);
+  } catch (error) {
+    // Closing the share menu is not an error.
+    if (error.name !== 'AbortError') console.error(error);
+  }
+});
+
+$('share-close').addEventListener('click', () => $('share-dialog').close());
+
 const tabs = [...$('tabs').querySelectorAll('[role="tab"]')];
 
 function showTab(selected) {
@@ -543,7 +615,11 @@ function tickBurn() {
     timeZoneName: 'short',
   });
   $('when').textContent = `${live ? 'Started' : 'Starts'} ${when}`;
-  if (live) return;
+  if (live) {
+    // An open preview would still show the start date.
+    if ($('share-dialog').open) drawShare();
+    return;
+  }
   const units = [
     [left / 86400, 'days'],
     [(left / 3600) % 24, 'hours'],

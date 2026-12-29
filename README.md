@@ -26,6 +26,8 @@ You never connect a wallet. The page has no way to ask for a signature or send a
 
 The Upgrades tab has the swaps, what you'd spend, and a list of Thinkers for sale on NFTX and OpenSea that you can filter by tier. The Rewards tab counts down to The Great Burn, adds up your reward weight as you choose what to stake or burn, suggests a few plans and lists buys and swaps that add weight. Link to it with `#rewards`.
 
+Once you've chosen something to stake or burn, Share makes a picture of your reward weight. You can show the art and numbers, hide the numbers, or hide the Thinkers. It never includes your address or name.
+
 ## Before you swap
 
 - Someone else can take a Thinker from the vault at any time, so refresh the page first.
